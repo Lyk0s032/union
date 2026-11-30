@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { useDispatch, useSelector } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
@@ -29,6 +29,7 @@ export default function LeftServicioLibreForm() {
     const [descuento, setDescuento] = useState('0');
     const [asignaciones, setAsignaciones] = useState<Record<number, string>>({});
     const [loading, setLoading] = useState(false);
+    const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
 
     const proyectos = useMemo(() => {
         const fromOrden = Array.isArray(ordenCompras?.requisiciones) ? ordenCompras.requisiciones : [];
@@ -46,28 +47,44 @@ export default function LeftServicioLibreForm() {
         }).filter((p: any) => p.id);
     }, [ordenCompras, requisicion]);
 
+    const unSoloProyecto = proyectos.length === 1;
+
+    /** Un proyecto en la OC: la cantidad del servicio va íntegra a ese proyecto (evita confundir "1" con "un proyecto"). */
+    useEffect(() => {
+        if (proyectos.length !== 1) return;
+        const pid = proyectos[0].id;
+        setAsignaciones((prev) => (prev[pid] === cantidad ? prev : { ...prev, [pid]: cantidad }));
+    }, [proyectos, cantidad]);
+
     const cerrar = () => {
         const next = new URLSearchParams(params);
         next.delete('openServicio');
         setParams(next);
     };
 
+    const fallarValidacion = (mensaje: string) => {
+        setErrorFormulario(mensaje);
+        (dispatch as any)(actions.HandleAlerta(mensaje, 'mistake'));
+    };
+
     const addServicio = async () => {
+        setErrorFormulario(null);
+
         const desc = descripcionLibre.trim();
         if (!desc) {
-            (dispatch as any)(actions.HandleAlerta('Ingresa la descripción del servicio', 'mistake'));
+            fallarValidacion('Ingresa la descripción del servicio');
             return;
         }
 
         const cantidadNum = parsearNumero(cantidad);
         if (!cantidadNum || cantidadNum <= 0) {
-            (dispatch as any)(actions.HandleAlerta('Ingresa una cantidad válida', 'mistake'));
+            fallarValidacion('Ingresa una cantidad válida');
             return;
         }
 
         const precioNum = parsearNumero(precio);
         if (!precioNum || precioNum <= 0) {
-            (dispatch as any)(actions.HandleAlerta('Ingresa un precio válido', 'mistake'));
+            fallarValidacion('Ingresa un precio válido');
             return;
         }
 
@@ -75,22 +92,30 @@ export default function LeftServicioLibreForm() {
         const precioTotal = Math.max(0, precioNum - descuentoNum);
         const precioUnidad = cantidadNum > 0 ? precioNum / cantidadNum : precioNum;
 
-        const proyectosPayload = proyectos
-            .map((p) => ({
-                requisicionId: p.id,
-                cantidad: parsearNumero(asignaciones[p.id] || '0'),
-            }))
-            .filter((p) => p.cantidad > 0);
+        let proyectosPayload: { requisicionId: number; cantidad: number }[];
 
-        if (proyectos.length > 0 && proyectosPayload.length === 0) {
-            (dispatch as any)(actions.HandleAlerta('Asigna el servicio al menos a un proyecto', 'mistake'));
-            return;
-        }
+        if (proyectos.length === 1) {
+            proyectosPayload = [{ requisicionId: proyectos[0].id, cantidad: cantidadNum }];
+        } else {
+            proyectosPayload = proyectos
+                .map((p) => ({
+                    requisicionId: p.id,
+                    cantidad: parsearNumero(asignaciones[p.id] || '0'),
+                }))
+                .filter((p) => p.cantidad > 0);
 
-        const totalAsignado = proyectosPayload.reduce((s, p) => s + p.cantidad, 0);
-        if (proyectos.length > 0 && Math.abs(totalAsignado - cantidadNum) > 0.001) {
-            (dispatch as any)(actions.HandleAlerta('La suma por proyecto debe igualar la cantidad total', 'mistake'));
-            return;
+            if (proyectos.length > 0 && proyectosPayload.length === 0) {
+                fallarValidacion('Asigna el servicio al menos a un proyecto (cantidad en cada fila)');
+                return;
+            }
+
+            const totalAsignado = proyectosPayload.reduce((s, p) => s + p.cantidad, 0);
+            if (proyectos.length > 0 && Math.abs(totalAsignado - cantidadNum) > 0.001) {
+                fallarValidacion(
+                    `La suma por proyecto (${totalAsignado}) debe igualar la cantidad total (${cantidadNum})`
+                );
+                return;
+            }
         }
 
         if (!ordenCompras?.id) {
@@ -181,6 +206,11 @@ export default function LeftServicioLibreForm() {
                 {proyectos.length > 0 && (
                     <div>
                         <span>Asignación por proyecto</span>
+                        <p style={{ margin: '4px 0 0', fontSize: 12, color: '#666', lineHeight: 1.4 }}>
+                            {unSoloProyecto
+                                ? 'Con un solo proyecto, se asigna automáticamente la cantidad total del servicio.'
+                                : 'En cada fila indica cuántas unidades van a ese proyecto; deben sumar la cantidad total.'}
+                        </p>
                         <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {proyectos.map((p) => (
                                 <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -188,6 +218,12 @@ export default function LeftServicioLibreForm() {
                                     <input
                                         type="text"
                                         value={asignaciones[p.id] ?? ''}
+                                        readOnly={unSoloProyecto}
+                                        title={
+                                            unSoloProyecto
+                                                ? 'Igual a la cantidad total (un solo proyecto en la OC)'
+                                                : 'Cantidad para este proyecto'
+                                        }
                                         onChange={(e) =>
                                             setAsignaciones({
                                                 ...asignaciones,
@@ -195,13 +231,22 @@ export default function LeftServicioLibreForm() {
                                             })
                                         }
                                         placeholder="0"
-                                        style={{ width: 80 }}
+                                        style={{
+                                            width: 80,
+                                            background: unSoloProyecto ? '#f5f5f5' : undefined,
+                                        }}
                                     />
                                 </div>
                             ))}
                         </div>
                     </div>
                 )}
+
+                {errorFormulario ? (
+                    <p style={{ margin: 0, fontSize: 13, color: '#cf1322' }} role="alert">
+                        {errorFormulario}
+                    </p>
+                ) : null}
 
                 <button
                     type="button"

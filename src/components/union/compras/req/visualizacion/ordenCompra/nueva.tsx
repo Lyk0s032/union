@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useDispatch, useSelector } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
 import * as actions from '../../../../../store/action/action';
 
 interface NuevaOrdenCompraProps {
@@ -10,7 +11,9 @@ interface NuevaOrdenCompraProps {
 
 export default function NuevaOrdenCompra({ open, onClose }: NuevaOrdenCompraProps) {
     const dispatch = useDispatch();
+    const [params, setParams] = useSearchParams();
     const ids = useSelector((state: any) => state.requisicion.requisicionesSeleccionadas || state.requisicion.ids || []);
+    const [sinPedido, setSinPedido] = useState(false);
 
     const [nombreOrden, setNombreOrden] = useState('');
     const [proveedorQuery, setProveedorQuery] = useState('');
@@ -51,39 +54,51 @@ export default function NuevaOrdenCompra({ open, onClose }: NuevaOrdenCompraProp
     }, [proveedorQuery]);
 
     const handleGuardar = async () => {
-        if (!nombreOrden || !proveedorSeleccionado || !ids || ids.length === 0) {
-            // Reutilizamos el manejador de alertas global si existe
-            (dispatch as any)(actions.HandleAlerta?.('Completa el nombre, proveedor y selecciona al menos un proyecto', 'mistake'));
+        if (!nombreOrden || !proveedorSeleccionado) {
+            (dispatch as any)(actions.HandleAlerta?.('Completa el nombre y el proveedor', 'mistake'));
+            return;
+        }
+        if (!sinPedido && (!ids || ids.length === 0)) {
+            (dispatch as any)(actions.HandleAlerta?.(
+                'Selecciona al menos un pedido o marca la opción «Sin pedido asociado»',
+                'mistake'
+            ));
             return;
         }
 
         try {
             setLoadingGuardar(true);
-            const body = {
+            const body: Record<string, unknown> = {
                 name: nombreOrden,
-                proyectos: ids,
-                proveedor: proveedorSeleccionado.id
+                proveedor: proveedorSeleccionado.id,
             };
+            if (!sinPedido && ids?.length) {
+                body.proyectos = ids;
+            }
 
             const res = await axios.post('/api/requisicion/post/generar/cotizacion/one', body);
 
             if (res.status === 200) {
-                // Mismo comportamiento que new.jsx cuando hay nombre duplicado
                 (dispatch as any)(actions.HandleAlerta?.('Ya existe una orden de compra con este nombre', 'mistake'));
             } else {
-                // Refrescar discretamente la información de las requisiciones
-                // Refrescar datos de requisiciones y órdenes de compra
+                const ocId = res.data?.id;
                 if (ids && ids.length > 0) {
                     if (typeof actions.axiosToGetRealProyectosRequisicion === 'function') {
                         (dispatch as any)(actions.axiosToGetRealProyectosRequisicion(ids));
                     }
-                    // Refrescar órdenes de compra
-                    if (typeof actions.axiosToGetCotizacionesCompras === 'function') {
-                        (dispatch as any)(actions.axiosToGetCotizacionesCompras(ids));
-                    }
                 }
-                // Cerrar panel después de crear
+                if (typeof actions.axiosToGetCotizacionesCompras === 'function') {
+                    (dispatch as any)(actions.axiosToGetCotizacionesCompras(sinPedido ? [] : ids));
+                }
                 onClose();
+                if (ocId) {
+                    const next = new URLSearchParams(params);
+                    next.set('view', 'ordenes');
+                    next.set('openOrden', String(ocId));
+                    next.set('itemSearch', '1');
+                    setParams(next);
+                    (dispatch as any)(actions.axiosToGetOrdenComprasAdmin(true, ocId));
+                }
             }
         } catch (err) {
             console.log(err);
@@ -115,6 +130,21 @@ export default function NuevaOrdenCompra({ open, onClose }: NuevaOrdenCompraProp
                             onChange={(e) => setNombreOrden(e.target.value)}
                             placeholder="Ej: Orden OC-001 Proveedor X"
                         />
+                    </div>
+
+                    <div className="campoFormulario">
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                            <input
+                                type="checkbox"
+                                checked={sinPedido}
+                                onChange={(e) => setSinPedido(e.target.checked)}
+                            />
+                            Sin pedido asociado (compra independiente)
+                        </label>
+                        <span className="ayudaCampo" style={{ display: 'block', marginBottom: 12 }}>
+                            Para producto terminado u otros ítems fuera de requisiciones, activa esta opción y usa la
+                            búsqueda por proveedor al abrir la orden.
+                        </span>
                     </div>
 
                     <div className="campoFormulario">

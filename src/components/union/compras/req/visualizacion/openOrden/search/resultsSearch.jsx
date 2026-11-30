@@ -16,7 +16,7 @@ function asIdSet(value) {
  * Búsqueda de materia prima o producto terminado con precio activo para un proveedor.
  * APIs: /api/materia/searching/provider | /api/materia/producto/searching/provider
  */
-export default function ResultsSearch({ proveedorId, onCloseSearch, excludeMateriaIds, excludeProductoIds }) {
+export default function ResultsSearch({ proveedorId, esperandoOrden, onCloseSearch, excludeMateriaIds, excludeProductoIds }) {
     const sistema = useSelector((store) => store.system);
     const lineas = sistema?.lineas;
 
@@ -238,8 +238,15 @@ export default function ResultsSearch({ proveedorId, onCloseSearch, excludeMater
                 />
             </div>
 
-            {!proveedorId && (
-                <p style={{ color: '#666', fontSize: 13 }}>No hay proveedor en la orden para buscar precios.</p>
+            {esperandoOrden && (
+                <p style={{ color: '#666', fontSize: 13 }}>Cargando datos del proveedor de la orden…</p>
+            )}
+
+            {!esperandoOrden && !proveedorId && (
+                <p style={{ color: '#666', fontSize: 13 }}>
+                    No hay proveedor en la orden para buscar precios. Asegúrate de que la OC se abrió bien y tiene
+                    proveedor asignado.
+                </p>
             )}
 
             {proveedorId && loading && <p style={{ color: '#666' }}>Buscando…</p>}

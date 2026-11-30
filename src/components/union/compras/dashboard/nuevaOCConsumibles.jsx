@@ -41,13 +41,22 @@ export default function NuevaOCIndependiente({ onClose }) {
                 proveedor: proveedor.id,
                 // Sin proyectos — OC independiente
             });
-            const ocId = res.data.id;
+            if (res.status === 200) {
+                dispatch(actions.HandleAlerta('Ya existe una orden con este nombre para ese proveedor', 'mistake'));
+                return;
+            }
+            const ocId = res.data?.id;
+            if (!ocId) {
+                dispatch(actions.HandleAlerta('No se obtuvo el ID de la orden creada', 'mistake'));
+                return;
+            }
 
             dispatch(actions.HandleAlerta('Orden de compra creada', 'positive'));
             // Navegamos al editor de OC existente (sin IDs de requisición)
             dispatch(actions.getIDs([]));
             onClose();
-            navigate(`/compras/req/?open=projects&view=ordenes&openOrden=${ocId}`);
+            dispatch(actions.axiosToGetOrdenComprasAdmin(true, ocId));
+            navigate(`/compras/req/?open=projects&view=ordenes&openOrden=${ocId}&itemSearch=1`);
         } catch (err) {
             console.error(err);
             dispatch(actions.HandleAlerta('Error al crear la orden de compra', 'mistake'));

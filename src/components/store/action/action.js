@@ -1253,20 +1253,23 @@ export function gettingOrdenCompras(carga){
 }
 
 export function axiosToGetOrdenComprasAdmin(carga, ordenId){
-    return function(dispatch){ 
-        dispatch(gettingOrdenCompras(carga))
+    return function(dispatch){
+        if (!ordenId) return;
+        dispatch(gettingOrdenCompras(carga));
+        if (carga) dispatch(getOrdenCompras(null));
         axios.get(`/api/requisicion/get/get/admin/ordenDeCompra/${ordenId}`)
-        .then((info) => info.data) 
+        .then((info) => info.data)
         .then(inf => {
-            console.log(inf)
-            return dispatch(getOrdenCompras(inf))
+            if (!inf || inf?.msg) {
+                return dispatch(getOrdenCompras(404));
+            }
+            return dispatch(getOrdenCompras(inf));
         })
         .catch((e) => {
-            if(e.request){
+            if (!e.response) {
                 return dispatch(getOrdenCompras('notrequest'));
-            }else{
-                return dispatch(getOrdenCompras(404))
             }
+            return dispatch(getOrdenCompras(404));
         });
     }
 }

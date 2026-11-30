@@ -11,11 +11,10 @@ export default function OrdenCompra() {
     const idsSeleccionados: number[] = requisicionState.requisicionesSeleccionadas || requisicionState.ids || [];
     const ordenesCompras: any[] | null = requisicionState.cotizacionesCompras || null;
 
-    // Cargar órdenes de compra cuando cambian las requisiciones seleccionadas
+    // Cargar órdenes de compra (con pedido o independientes si no hay requisiciones seleccionadas)
     useEffect(() => {
-        if (idsSeleccionados && idsSeleccionados.length > 0) {
-            (dispatch as any)(actions.axiosToGetCotizacionesCompras(idsSeleccionados));
-        }
+        const ids = idsSeleccionados && idsSeleccionados.length > 0 ? idsSeleccionados : [];
+        (dispatch as any)(actions.axiosToGetCotizacionesCompras(ids));
     }, [idsSeleccionados, dispatch]);
 
     // Atajo de teclado Ctrl + Shift + O para abrir la nueva orden de compra
@@ -78,7 +77,9 @@ export default function OrdenCompra() {
                 )}
                 {(ordenesCompras !== null && (!ordenesFiltradas || ordenesFiltradas.length === 0)) && (
                     <p style={{ padding: '16px', color: '#666' }}>
-                        No hay órdenes de compra para las requisiciones seleccionadas.
+                        {idsSeleccionados.length === 0
+                            ? 'No hay órdenes sin pedido. Crea una nueva y marca «Sin pedido asociado».'
+                            : 'No hay órdenes de compra para las requisiciones seleccionadas.'}
                     </p>
                 )}
                 {ordenesFiltradas && ordenesFiltradas.length > 0 && (

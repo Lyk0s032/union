@@ -10,9 +10,22 @@ export default function LeftDataChoose() {
     const admin = useSelector((state: any) => state.admin || state.administration || {});
     const requisicion = useSelector((state: any) => state.requisicion);
 
+    const ordenIdUrl = params.get('openOrden');
     const orden = admin.ordenCompras;
-    const loadingOrden = !!admin.loadingOrdenCompras;
-    const proveedorId = orden?.proveedorId || orden?.proveedor?.id || null;
+    const loadingOrdenCompras = !!admin.loadingOrdenCompras;
+    const ordenValida =
+        orden &&
+        orden !== 404 &&
+        orden !== 'notrequest' &&
+        typeof orden === 'object' &&
+        orden.id != null &&
+        (!ordenIdUrl || String(orden.id) === String(ordenIdUrl));
+    const esperandoOrden =
+        !!ordenIdUrl &&
+        (loadingOrdenCompras || !ordenValida);
+    const proveedorId = ordenValida
+        ? orden.proveedorId || orden.proveedor?.id || null
+        : null;
     const itemSearchActivo = params.get('itemSearch') === '1';
 
     const consolidado = requisicion?.realProyectosRequisicion?.consolidado;
@@ -136,35 +149,39 @@ export default function LeftDataChoose() {
             {itemSearchActivo ? (
                 <ResultsSearch
                     proveedorId={proveedorId}
+                    esperandoOrden={esperandoOrden}
                     onCloseSearch={cerrarBusqueda}
                     excludeMateriaIds={excludeSearchIds.materia}
                     excludeProductoIds={excludeSearchIds.producto}
                 />
             ) : (
                 <div className="bodyLeftData">
-                    {loadingOrden && (
+                    {esperandoOrden && (
                         <p style={{ padding: '12px 0', color: '#666' }}>Cargando proveedor de la orden...</p>
                     )}
 
-                    {!loadingOrden && !proveedorId && (
+                    {!esperandoOrden && !proveedorId && (
                         <p style={{ padding: '12px 0', color: '#666' }}>
-                            Selecciona una orden de compra para ver los ítems disponibles para ese proveedor.
+                            No pudimos leer el proveedor de esta orden. Cierra y vuelve a abrir la OC, o crea la orden
+                            indicando proveedor.
                         </p>
                     )}
 
-                    {!loadingOrden && proveedorId && (!Array.isArray(consolidado) || consolidado.length === 0) && (
+                    {!esperandoOrden && proveedorId && (!Array.isArray(consolidado) || consolidado.length === 0) && (
                         <p style={{ padding: '12px 0', color: '#666' }}>
-                            No hay consolidado cargado aún (analiza una requisición primero).
+                            Esta OC no está ligada a un pedido (o no hay consolidado). Usa la lupa para buscar producto
+                            terminado, materia prima o consumibles del proveedor.
                         </p>
                     )}
 
-                    {!loadingOrden && proveedorId && Array.isArray(consolidado) && itemsFiltrados.length === 0 && (
+                    {!esperandoOrden && proveedorId && Array.isArray(consolidado) && consolidado.length > 0 && itemsFiltrados.length === 0 && (
                         <p style={{ padding: '12px 0', color: '#666' }}>
-                            No hay materias/productos para este proveedor.
+                            No hay materias/productos de necesidad para este proveedor. Usa la lupa para agregar otros
+                            ítems del catálogo.
                         </p>
                     )}
 
-                    {!loadingOrden &&
+                    {!esperandoOrden &&
                         proveedorId &&
                         itemsFiltrados.map((m: any) => {
                             const faltante = Math.max(0, Number(Number(m.totalCantidad || 0) - Number(m.entregado || 0)));
