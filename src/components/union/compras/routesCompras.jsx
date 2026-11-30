@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import LeftNav from './leftNav';
+import ComprasRecentsTracker from './ComprasRecentsTracker';
 import { Route, Routes, useSearchParams } from 'react-router-dom';
 import Providers from './providers';
 import MateriaPrima from './materiaPrima';
@@ -24,15 +25,16 @@ export default function RoutesCompras(){
 
     }, [])
     return (
-        <div className="compras ProductionPanelUX">
+        <div className="compras ProductionPanelUX compras-shell">
+            <ComprasRecentsTracker />
             <div className="containerCompras OpenUX">
-                <div className="divide">
-                    <div className="left">
+                <div className="divide compras-shell__divide">
+                    <div className="left compras-shell__sidebar-col">
                         <LeftNav />
                     </div>
 
                     <div className="right ProduccionUX">
-                        <Routes> 
+                        <Routes>
                             <Route index element={<DashboardCompras /> } />
                             <Route path="requisiciones/*" element={<RouteRequisiciones />} />
                             <Route path="req/*" element={<RequisicionDashboard />} />

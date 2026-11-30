@@ -36,35 +36,34 @@ export default function VisualizarRequisicion() {
                 return false;
             }
 
-            // Verificar si es uno de nuestros atajos con Ctrl
-            if (isControl && (code === 'KeyP' || code === 'KeyK' || code === 'KeyI' || code === 'KeyJ')) {
-                // PREVENIR INMEDIATAMENTE el comportamiento por defecto
+            // Alt + K -> Kits (Ctrl+K queda para búsqueda del menú Compras)
+            if (event.altKey && !event.ctrlKey && !event.metaKey && code === 'KeyK') {
                 event.preventDefault();
                 event.stopPropagation();
                 event.stopImmediatePropagation();
-                
-                // Ctrl + P -> Proyectos
+                params.set('view', 'kits');
+                setParams(params);
+                return false;
+            }
+
+            // Atajos con Ctrl en la modal de requisición
+            if (isControl && (code === 'KeyP' || code === 'KeyI' || code === 'KeyJ')) {
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+
                 if (code === 'KeyP') {
                     params.set('view', 'proyectos');
                     setParams(params);
                     return false;
                 }
 
-                // Ctrl + K -> Kits
-                if (code === 'KeyK') {
-                    params.set('view', 'kits');
-                    setParams(params);
-                    return false;
-                }
-
-                // Ctrl + I -> Necesidad
                 if (code === 'KeyI') {
                     params.set('view', 'necesidad');
                     setParams(params);
                     return false;
                 }
 
-                // Ctrl + J -> Órdenes de compra
                 if (code === 'KeyJ') {
                     params.set('view', 'ordenes');
                     setParams(params);

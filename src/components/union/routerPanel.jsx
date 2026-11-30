@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import Nav from "./nav";
-import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
+import CotizacionSimulaciones from "./universales/cotizacion/cotizacionSimulaciones";
 import RoutesCompras from "./compras/routesCompras";
 import RoutesProduccion from "./produccion/routeProduccion";
 import RoutesComercial from "./comercial/routeComercial";
@@ -18,6 +19,8 @@ export default function RouterPanel(){
     const usuario = useSelector(store => store.usuario);
     const { user } = usuario;
     const [params, setParams] = useSearchParams();
+    const location = useLocation();
+    const isComprasModule = location.pathname === '/compras' || location.pathname.startsWith('/compras/');
 
     const dispatch = useDispatch();
 
@@ -29,9 +32,9 @@ export default function RouterPanel(){
 
     return (
         <div className="routerPanel">
-            <div className="containerRouter">
-                <Nav />
-                <div className="optionsByPanel">
+            <div className={isComprasModule ? 'containerRouter containerRouter--compras' : 'containerRouter'}>
+                {!isComprasModule ? <Nav /> : <CotizacionSimulaciones />}
+                <div className={isComprasModule ? 'optionsByPanel optionsByPanel--comprasFull' : 'optionsByPanel'}>
                     <Routes>
                         <Route path="/" element={user.user.rango == 'asesor' ? <Navigate to="/comercial" replace /> : <Navigate to="/compras" replace />} />
                         <Route path="/compras/*" element={<RoutesCompras />} />

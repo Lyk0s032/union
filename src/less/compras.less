@@ -286,6 +286,74 @@
 
                                                 }
                                                 .btnKits{
+                                                    cursor: default;
+                                                    .menu-containerCatalog{
+                                                        position: relative;
+                                                        display: flex;
+                                                        justify-content: flex-end;
+                                                        align-items: center;
+                                                        min-height: 36px;
+                                                        .menu-dropdown{
+                                                            width: 220px;
+                                                            min-width: 220px;
+                                                            margin-right: 0;
+                                                            .panel{
+                                                                nav ul{
+                                                                    li.menu-dropdown__divider{
+                                                                        display: block;
+                                                                        height: 0;
+                                                                        margin: 6px 0;
+                                                                        padding: 0;
+                                                                        border-top: 1px solid #e5e5e5;
+                                                                        cursor: default;
+                                                                        pointer-events: none;
+                                                                        &:hover{
+                                                                            background-color: transparent;
+                                                                        }
+                                                                    }
+                                                                    li.menu-dropdown__danger{
+                                                                        div span{
+                                                                            color: @danger;
+                                                                            font-weight: 500;
+                                                                        }
+                                                                        &:hover{
+                                                                            background-color: fade(@danger, 8%);
+                                                                        }
+                                                                    }
+                                                                }
+                                                                .menu-dropdown__confirm{
+                                                                    padding: 12px 16px;
+                                                                    box-sizing: border-box;
+                                                                    .menu-dropdown__confirm-text{
+                                                                        margin: 0 0 12px;
+                                                                        font-size: 12px;
+                                                                        line-height: 1.45;
+                                                                        color: @bgDark;
+                                                                    }
+                                                                    .menu-dropdown__confirm-actions{
+                                                                        display: flex;
+                                                                        justify-content: flex-end;
+                                                                        gap: 8px;
+                                                                        button{
+                                                                            border: none;
+                                                                            border-radius: 4px;
+                                                                            padding: 6px 12px;
+                                                                            font-size: 12px;
+                                                                            cursor: pointer;
+                                                                        }
+                                                                        .menu-dropdown__confirm-cancel{
+                                                                            background: #f0f0f0;
+                                                                            color: @bgDark;
+                                                                        }
+                                                                        .menu-dropdown__confirm-delete{
+                                                                            background: @danger;
+                                                                            color: @bgDefault;
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
                                                     .basic{
                                                         box-sizing: border-box;
                                                         align-items: center;

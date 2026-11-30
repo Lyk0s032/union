@@ -9,8 +9,8 @@ import axios from 'axios';
 const SocketContext = createContext(null);
 
 // Misma base que axios.defaults.baseURL, sin trailing slash
-// const SOCKET_URL = 'http://192.168.1.22:3000/';
-const SOCKET_URL = 'https://unionapi-production.up.railway.app/';
+const SOCKET_URL = 'http://localhost:3000';
+// const SOCKET_URL = 'https://unionapi-production.up.railway.app/';
 
 
 export function SocketProvider({ children }) {

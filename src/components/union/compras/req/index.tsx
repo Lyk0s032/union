@@ -1,14 +1,21 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useSearchParams } from 'react-router-dom'
+import { HiOutlineChevronRight } from 'react-icons/hi2'
 import TopReq from './home/top'
 import TableReq from './home/table'
 import VisualizarRequisicion from './visualizacion/visualizar'
+import NecesidadesTab from './necesidades/NecesidadesTab'
+import ComprasCatalogSearch from '../ComprasCatalogSearch'
+import ComprasCatalogRowSkeleton from '../utils/ComprasCatalogRowSkeleton'
+import { filterRequisicionesList, tokenizeSearchQuery } from './home/filterRequisiciones'
 import * as actions from './../../../store/action/action';
 import dayjs from 'dayjs'
 import 'dayjs/locale/es'
 
 dayjs.locale('es')
+
+const EMPTY_MENTION_GROUPS: never[] = []
 
 const formatearFechaCalendario = (value: unknown, format: string) => {
     if (value == null || value === '') return 'Sin fecha';
@@ -21,14 +28,19 @@ const formatearFechaCalendario = (value: unknown, format: string) => {
 export default function RequisicionDashboard() {
     const dispatch = useDispatch();
     const [searchText, setSearchText] = useState('');
-    const [activeFilter, setActiveFilter] = useState('todas'); // 'todas', 'sin-comprar', 'parcialmente', 'finalizadas'
+    const [activeFilter, setActiveFilter] = useState('todas');
     const [params, setParams] = useSearchParams();
     const [modoSeleccionMultiple, setModoSeleccionMultiple] = useState(false);
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const catalogKeyboardRef = useRef({
+        hasModalOpen: false,
+        onNavigateResults: null as null | ((e: KeyboardEvent) => void),
+    });
+
     const requisicionesSeleccionadas = useSelector((state: any) => state.requisicion.requisicionesSeleccionadas);
     const requisicionesFromStore = useSelector((state: any) => state.requisicion.requisicions);
     const loadingRequisiciones = useSelector((state: any) => state.requisicion.loadingRequisicions);
-    
-    // Cargar requisiciones al montar el componente
+
     useEffect(() => {
         (dispatch as any)(actions.axiosToGetRequisicions(true));
     }, [dispatch]);
@@ -40,8 +52,6 @@ export default function RequisicionDashboard() {
 
     modoSeleccionMultipleRef.current = modoSeleccionMultiple;
 
-    // Al cerrar la vista (p. ej. Escape): conservar selección si entró por Analizar/Ctrl+clic;
-    // limpiar solo cuando se abrió un solo proyecto con clic normal o menú "Ver".
     useEffect(() => {
         const estabaAbierto = prevOpenParam.current === 'projects';
         const estaAbierto = openParam === 'projects';
@@ -57,22 +67,32 @@ export default function RequisicionDashboard() {
 
         prevOpenParam.current = openParam;
     }, [openParam, dispatch]);
-    
-    // Mapear datos del backend a la estructura esperada por la tabla
+
+    const tab = params.get('reqTab') === 'necesidades' ? 'necesidades' : 'requisiciones';
+
+    const setTab = (next: 'requisiciones' | 'necesidades') => {
+        const nextParams = new URLSearchParams(params);
+        if (next === 'necesidades') {
+            nextParams.set('reqTab', 'necesidades');
+        } else {
+            nextParams.delete('reqTab');
+        }
+        setParams(nextParams, { replace: true });
+    };
+
     const allRequisiciones = useMemo(() => {
         if (!requisicionesFromStore || requisicionesFromStore === 'notrequest' || requisicionesFromStore === 404) {
             return [];
         }
-        
+
         if (!Array.isArray(requisicionesFromStore)) {
             return [];
         }
-        
+
         return requisicionesFromStore.map((req: any) => {
             const cotizacion = req.cotizacion || {};
             const cliente = cotizacion.client || {};
-            
-            // Formatear fechas (solo día calendario; evita desfase UTC en Colombia)
+
             const fechaCreacion = formatearFechaCalendario(
                 req.fecha || req.createdAt,
                 'D [de] MMMM [de] YYYY'
@@ -81,8 +101,7 @@ export default function RequisicionDashboard() {
                 req.fechaNecesaria || req.fecha_necesaria,
                 'D [de] MMMM [del] YYYY'
             );
-            
-            // Mapear estado
+
             let estado = 'Pendiente';
             if (req.estado) {
                 const estadoLower = req.estado.toLowerCase();
@@ -91,7 +110,7 @@ export default function RequisicionDashboard() {
                 else if (estadoLower === 'completada' || estadoLower === 'aprobada') estado = estadoLower === 'completada' ? 'Completada' : 'Aprobada';
                 else estado = req.estado;
             }
-            
+
             return {
                 id: req.id,
                 numero: req.numero || req.id,
@@ -104,8 +123,7 @@ export default function RequisicionDashboard() {
             };
         });
     }, [requisicionesFromStore]);
-    
-    // Calcular contadores de filtros con datos reales
+
     const filterCounts = useMemo(() => {
         return {
             todas: allRequisiciones.length,
@@ -115,6 +133,32 @@ export default function RequisicionDashboard() {
         };
     }, [allRequisiciones]);
 
+    const searchTokens = useMemo(() => tokenizeSearchQuery(searchText), [searchText]);
+
+    const filteredRequisiciones = useMemo(
+        () => filterRequisicionesList(allRequisiciones, searchText, activeFilter),
+        [allRequisiciones, searchText, activeFilter]
+    );
+
+    const estadoScopeCount = useMemo(
+        () => filterRequisicionesList(allRequisiciones, '', activeFilter).length,
+        [allRequisiciones, activeFilter]
+    );
+
+    const initialLoading =
+        loadingRequisiciones ||
+        requisicionesFromStore == null ||
+        (requisicionesFromStore !== 'notrequest' && requisicionesFromStore !== 404 && !Array.isArray(requisicionesFromStore));
+
+    const totalCount = allRequisiciones.length;
+    const showingCount = filteredRequisiciones.length;
+    const matchDenominator = estadoScopeCount;
+
+    const allRequisicionIds = useMemo(() => {
+        if (!requisicionesFromStore || !Array.isArray(requisicionesFromStore)) return [] as number[];
+        return requisicionesFromStore.map((r: any) => Number(r.id)).filter((id) => id > 0);
+    }, [requisicionesFromStore]);
+
     const handleAnalizar = () => {
         if (requisicionesSeleccionadas.length > 0) {
             params.set('open', 'projects');
@@ -122,8 +166,112 @@ export default function RequisicionDashboard() {
         }
     };
 
+    catalogKeyboardRef.current.hasModalOpen = openParam === 'projects';
+
     return (
-        <div className="noteCompras">
+        <div className="compras-catalog compras-catalog--flat compras-catalog--providers compras-catalog--req noteCompras">
+            <div className="compras-catalog__providers-nav">
+                <div className="compras-catalog__providers-nav-center">
+                    <div className="compras-catalog__tabs" role="tablist" aria-label="Sección de requisiciones">
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === 'requisiciones'}
+                            className={`compras-catalog__tab${tab === 'requisiciones' ? ' is-active' : ''}`}
+                            onClick={() => setTab('requisiciones')}
+                        >
+                            Requisiciones
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === 'necesidades'}
+                            className={`compras-catalog__tab${tab === 'necesidades' ? ' is-active' : ''}`}
+                            onClick={() => setTab('necesidades')}
+                        >
+                            Necesidades
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {tab === 'requisiciones' ? (
+                <>
+                    <header className="compras-catalog__header compras-catalog__header--welcome compras-catalog__header--providers-hero">
+                        <div className="compras-catalog__header-copy">
+                            <h1 className="compras-catalog__heading">Proyectos en proceso</h1>
+                            <p className="compras-catalog__subtitle compras-catalog__subtitle--providers-tagline">
+                                Analiza, agrupa y gestiona las compras de tus proyectos.
+                            </p>
+                            <p className="compras-catalog__subtitle compras-catalog__subtitle--providers-count">
+                                {initialLoading ? (
+                                    '…'
+                                ) : (
+                                    <span className="compras-catalog__subtitle-row">
+                                        <span>
+                                            {totalCount.toLocaleString('es-CO')} requisiciones en total
+                                        </span>
+                                        <HiOutlineChevronRight
+                                            className="compras-catalog__subtitle-sep"
+                                            aria-hidden
+                                        />
+                                        <span>
+                                            Mostrando {showingCount.toLocaleString('es-CO')} de{' '}
+                                            {matchDenominator.toLocaleString('es-CO')}
+                                        </span>
+                                    </span>
+                                )}
+                            </p>
+                        </div>
+                    </header>
+
+                    <div className="compras-catalog__toolbar compras-catalog__toolbar--search-only compras-catalog__toolbar--providers-toolbar">
+                        <ComprasCatalogSearch
+                            catalogTags={[]}
+                            onCatalogTagsChange={() => {}}
+                            searchText={searchText}
+                            onSearchTextChange={setSearchText}
+                            mentionGroups={EMPTY_MENTION_GROUPS}
+                            inputRef={searchInputRef}
+                            onMentionActiveChange={() => {}}
+                            catalogKeyboardShortcutsRef={catalogKeyboardRef}
+                            listId="requisiciones-req-list"
+                            placeholderNoTags="Buscar por proyecto, cotización, requisición o cliente"
+                        />
+                    </div>
+
+                    <TopReq
+                        activeFilter={activeFilter}
+                        setActiveFilter={setActiveFilter}
+                        filterCounts={filterCounts}
+                    />
+
+                    <div id="requisiciones-req-list" className="compras-catalog__req-list">
+                        {initialLoading ? (
+                            <ComprasCatalogRowSkeleton rows={8} />
+                        ) : (
+                            <TableReq
+                                requisiciones={filteredRequisiciones}
+                                searchTokens={searchTokens}
+                                modoSeleccionMultiple={modoSeleccionMultiple}
+                                setModoSeleccionMultiple={setModoSeleccionMultiple}
+                            />
+                        )}
+                    </div>
+                </>
+            ) : (
+                <NecesidadesTab
+                    requisicionIds={allRequisicionIds}
+                    requisicionesLoading={
+                        loadingRequisiciones ||
+                        requisicionesFromStore == null ||
+                        (requisicionesFromStore !== 'notrequest' &&
+                            requisicionesFromStore !== 404 &&
+                            !Array.isArray(requisicionesFromStore))
+                    }
+                />
+            )}
+
             {modoSeleccionMultiple && requisicionesSeleccionadas.length > 0 && (
                 <div className="barraAnalizar" style={{
                     position: 'fixed',
@@ -141,7 +289,8 @@ export default function RequisicionDashboard() {
                     gap: '15px'
                 }}>
                     <span>{requisicionesSeleccionadas.length} requisición(es) seleccionada(s)</span>
-                    <button 
+                    <button
+                        type="button"
                         onClick={handleAnalizar}
                         style={{
                             background: 'white',
@@ -153,16 +302,14 @@ export default function RequisicionDashboard() {
                             fontWeight: '600',
                             transition: 'all 0.2s'
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
-                        onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
                     >
                         Analizar
                     </button>
-                    <button 
+                    <button
+                        type="button"
                         onClick={() => {
                             dispatch({ type: 'CLEAR_REQUISICIONES_SELECTION' });
                             setModoSeleccionMultiple(false);
-                            // La selección visual se limpiará automáticamente por el useEffect
                         }}
                         style={{
                             background: 'transparent',
@@ -170,35 +317,15 @@ export default function RequisicionDashboard() {
                             border: '1px solid white',
                             padding: '8px 15px',
                             borderRadius: '6px',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s'
+                            cursor: 'pointer'
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
-                        onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                     >
                         Cancelar
                     </button>
                 </div>
             )}
-            <TopReq 
-                searchText={searchText}
-                setSearchText={setSearchText}
-                activeFilter={activeFilter}
-                setActiveFilter={setActiveFilter}
-                filterCounts={filterCounts}
-            />
-            <TableReq 
-                searchText={searchText}
-                activeFilter={activeFilter}
-                requisiciones={allRequisiciones}
-                modoSeleccionMultiple={modoSeleccionMultiple}
-                setModoSeleccionMultiple={setModoSeleccionMultiple}
-            />
-            {
-                params.get('open') == 'projects' ?
-                    <VisualizarRequisicion />
-                : null
-            }
+
+            {params.get('open') == 'projects' ? <VisualizarRequisicion /> : null}
         </div>
-    ) 
+    )
 }

@@ -1220,6 +1220,26 @@
                     font-weight: 400;
                     color: #666;
                 }
+
+                .btnNuevaOC{
+                    display: inline-block;
+                    margin-top: 14px;
+                    padding: 8px 22px;
+                    background-color: @bgAzulDark;
+                    border: 1px solid @bgAzulDark;
+                    border-radius: 6px;
+                    color: @bgDefault;
+                    font-size: 13px;
+                    font-weight: 500;
+                    cursor: pointer;
+                    transition: transform 0.2s ease, background-color 0.2s ease;
+
+                    &:hover{
+                        transform: scale(1.04);
+                        background-color: #035a7a;
+                        border-color: #035a7a;
+                    }
+                }
             }
             .searchDiv{
                 padding:20px 0px;

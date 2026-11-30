@@ -65,7 +65,7 @@ export default function LeftNavVisualizacion() {
                             <span className="spanTooltip">Kit's</span>
                         </div>
                         <div className="tooltip" ref={tooltip2Ref}>
-                            <span>Presiona Ctrl + K</span>
+                            <span>Presiona Alt + K</span>
                         </div>
                     </li>
                     <li 

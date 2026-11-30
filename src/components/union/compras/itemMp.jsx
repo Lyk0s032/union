@@ -1,143 +1,370 @@
 import React, { useState } from 'react';
-import { MdDeleteOutline, MdOutlineContentCopy } from 'react-icons/md';
+
 import { useDispatch, useSelector } from 'react-redux';
+
 import { useSearchParams } from 'react-router-dom';
+
 import * as actions from './../../store/action/action';
+
 import axios from 'axios';
 
-export default function ItemMP(props){
+import ItemCatalogRowMenu from './utils/ItemCatalogRowMenu';
+
+import {
+
+    HighlightSearchText,
+
+    getMateriaDisplayNames,
+
+    resolveMateriaLineaName,
+
+    formatSentenceCase,
+
+} from './utils/searchMateriaPrima.jsx';
+
+import { HiOutlineCube } from 'react-icons/hi2';
+
+import { TbRulerMeasure } from 'react-icons/tb';
+
+
+
+function formatPromedio(mp) {
+
+    const prices = mp.prices;
+
+    if (!prices?.length) return null;
+
+    const sum = prices.reduce((acc, p) => Number(acc) + Number(p.valor), 0);
+
+    return Number(sum / prices.length);
+
+}
+
+
+
+export default function ItemMP(props) {
+
     const MP = props.pv;
+
+    const layout = props.layout || 'table';
+
+    const searchTokens = props.searchTokens || [];
+
+    const isActive = props.isActive;
+
+    const rowRef = props.rowRef;
+
+    const lineasById = props.lineasById;
+
+
+
     const [params, setParams] = useSearchParams();
-    const usuario = useSelector(store => store.usuario);
+
+    const usuario = useSelector((store) => store.usuario);
+
     const { user } = usuario;
+
     const [loading, setLoading] = useState(false);
-    const [remove, setRemove] = useState(null);   
-    const dispatch = useDispatch(); 
-    const promedio = MP.prices && MP.prices.length ? MP.prices.reduce((acc, p) => Number(acc) + Number(p.valor), 0) : null
-    
-    const handleCloneProducto = async () => {
-        try { 
-          setLoading(true); // Inicia el loading
-          const body = {
-            MPID: MP.id,
-            userId: user.user.id
-          }
-          const response = await axios.post(`/api/materia/materia/clone`, body)
-          .then(res => {
-            dispatch(actions.HandleAlerta('Clonado con éxito', 'positive'))
-            dispatch(actions.axiosToGetPrimas(false));
-            return res;
-          })
-          return response
-        } catch (error) {
-            dispatch(actions.HandleAlerta('No hemos logrado clonar este item', 'mistake'))
-            console.error("Error al duplicar el item:", error);
-        } finally {
-          setLoading(false); // Finaliza el loading
-        }
+
+    const dispatch = useDispatch();
+
+
+
+    const promedio = formatPromedio(MP);
+
+    const { primaryName } = getMateriaDisplayNames(MP);
+
+    const measureLabel = formatSentenceCase(
+        [MP.medida, MP.unidad].filter(Boolean).join(' ') || 'Sin medida'
+    );
+
+    const lineaName = resolveMateriaLineaName(MP, lineasById);
+    const displayName = (primaryName ?? '').toLocaleUpperCase('es');
+    const displayLine = lineaName ? formatSentenceCase(lineaName) : null;
+
+
+
+    const openItem = () => {
+        props.onOpenDetail?.();
+        params.set('prima', MP.id);
+        setParams(params);
     };
 
-        // Eliminar PRODUCTO
-    const handleDeleteProducto = async () => {
-        try {
-            let body = {
-                materiaId: MP.id,
-                userId: user.user.id
-            }
-            setLoading(true); // Activa loading
-            const send = await axios.delete(`/api/materia/materia/remove`, {data: body})
-            .then((res) => {
-                setRemove(false)
-                dispatch(actions.HandleAlerta('Eliminado con éxito', 'positive'))
-                dispatch(actions.axiosToGetPrimas(false))
-                return res
-            })
-            return send
-        } catch (error) {
-            dispatch(actions.HandleAlerta('No hemos logrado eliminar este producto', 'mistake'))
-            return error;
-        } finally {
-            setLoading(false); // Finaliza loading, pase lo que pase
-        }
-        
+
+
+    const openEdit = () => {
+        props.onOpenDetail?.();
+        params.set('prima', String(MP.id));
+        params.set('u', 'now');
+        setParams(params);
     };
+
+
+
+    const handleCloneProducto = async () => {
+
+        try {
+
+            setLoading(true);
+
+            const body = {
+
+                MPID: MP.id,
+
+                userId: user.user.id,
+
+            };
+
+            await axios.post(`/api/materia/materia/clone`, body).then((res) => {
+
+                dispatch(actions.HandleAlerta('Clonado con éxito', 'positive'));
+
+                dispatch(actions.axiosToGetPrimas(false));
+
+                return res;
+
+            });
+
+        } catch (error) {
+
+            dispatch(actions.HandleAlerta('No hemos logrado clonar este item', 'mistake'));
+
+            console.error('Error al duplicar el item:', error);
+
+        } finally {
+
+            setLoading(false);
+
+        }
+
+    };
+
+
+
+    const handleDeleteProducto = async () => {
+
+        try {
+
+            const body = {
+
+                materiaId: MP.id,
+
+                userId: user.user.id,
+
+            };
+
+            setLoading(true);
+
+            await axios.delete(`/api/materia/materia/remove`, { data: body }).then((res) => {
+
+                dispatch(actions.HandleAlerta('Eliminado con éxito', 'positive'));
+
+                dispatch(actions.axiosToGetPrimas(false));
+
+                return res;
+
+            });
+
+        } catch (error) {
+
+            dispatch(actions.HandleAlerta('No hemos logrado eliminar este producto', 'mistake'));
+
+        } finally {
+
+            setLoading(false);
+
+        }
+
+    };
+
+
+
+    const priceNode = promedio != null ? (
+
+        <span className="compras-catalog-row__price">
+
+            {new Intl.NumberFormat('es-CO').format(Math.round(promedio))}
+
+        </span>
+
+    ) : (
+
+        <span className="compras-catalog-row__price compras-catalog-row__price--muted">
+
+            Sin precio
+
+        </span>
+
+    );
+
+
+
+    const menu = (
+
+        <ItemCatalogRowMenu
+
+            layout={layout === 'row' ? 'row' : 'table'}
+
+            itemName={displayName}
+
+            loading={loading}
+
+            onView={openItem}
+
+            onEdit={openEdit}
+
+            onDuplicate={() => handleCloneProducto()}
+
+            onDelete={() => handleDeleteProducto()}
+
+        />
+
+    );
+
+
+
+    if (layout === 'row') {
+
+        return (
+
+            <div
+
+                ref={rowRef}
+
+                className={`compras-catalog-row${isActive ? ' compras-catalog-row--active' : ''}`}
+
+                role="button"
+
+                tabIndex={-1}
+
+                onClick={openItem}
+
+                onKeyDown={(e) => {
+
+                    if (e.key === 'Enter' || e.key === ' ') {
+
+                        e.preventDefault();
+
+                        openItem();
+
+                    }
+
+                }}
+
+            >
+
+                <div className="compras-catalog-row__main">
+
+                    <div className="compras-catalog-row__lead">
+                        <span className="compras-catalog-row__id-badge" aria-hidden="true">
+                            {MP.id}
+                        </span>
+                        <div className="compras-catalog-row__body">
+                            <p className="compras-catalog-row__name">
+                                <HighlightSearchText text={displayName} tokens={searchTokens} />
+                            </p>
+                            <div className="compras-catalog-row__details">
+                                <span className="compras-catalog-row__detail compras-catalog-row__detail--unit">
+                                    <TbRulerMeasure className="compras-catalog-row__detail-icon" aria-hidden />
+                                    {measureLabel}
+                                </span>
+                                <span
+                                    className={`compras-catalog-row__detail compras-catalog-row__detail--line${
+                                        displayLine ? '' : ' compras-catalog-row__detail--muted'
+                                    }`}
+                                >
+                                    <HiOutlineCube className="compras-catalog-row__detail-icon" aria-hidden />
+                                    {displayLine || formatSentenceCase('Sin línea')}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div className="compras-catalog-row__price-col">{priceNode}</div>
+
+                {menu}
+
+            </div>
+
+        );
+
+    }
+
+
+
+    const unitLabel = measureLabel;
+
+
+
     return (
-        <tr >
-            <td onClick={() => {
-                params.set('prima', MP.id) 
-                setParams(params);
-            }} className='coding'>
+
+        <tr>
+
+            <td onClick={openItem} className="coding">
+
                 <div className="code">
+
                     <h3>{MP.id}</h3>
+
                 </div>
-            </td> 
-            <td className="longer" onClick={() => {
-                params.set('prima', MP.id) 
-                setParams(params);
-            }} >
-                <div className="titleNameKitAndData">
-                    <div className="extensionColor" style={{fontSize:14}}>
-                        <div className="boxColor"></div>
-                        <span>{MP.categorium ? MP.categorium.name.toUpperCase() : null}</span>
-                        <span style={{fontSize:11}} >{MP.item}</span>
-                    </div>
-                    <div className="nameData">
-                        <h3>{MP.description}</h3>
-                        <span>{MP.medida} {MP.unidad}</span>
-                    </div>
-                </div>
+
             </td>
-            <td></td>
-            <td style={{fontSize:11}} ></td> 
-            <td className="tdPrice" onClick={() => {
-                params.set('prima', MP.id) 
-                setParams(params);
-            }} >
+
+            <td className="longer" onClick={openItem}>
+
+                <div className="titleNameKitAndData">
+
+                    <div className="extensionColor" style={{ fontSize: 14 }}>
+
+                        <span>{MP.item}</span>
+
+                    </div>
+
+                    <div className="nameData">
+
+                        <h3>{MP.description}</h3>
+
+                        <span>{unitLabel}</span>
+
+                    </div>
+
+                </div>
+
+            </td>
+
+            <td />
+
+            <td style={{ fontSize: 11 }} />
+
+            <td className="tdPrice" onClick={openItem}>
+
                 <div className="similarPrice">
+
                     <h3>
-                    {promedio ? new Intl.NumberFormat('es-CO', {currency:'COP'}).format(Number(promedio/MP.prices.length).toFixed(0)) : 'No hay precios aun'}
+
+                        {promedio != null
+
+                            ? new Intl.NumberFormat('es-CO', { currency: 'COP' }).format(
+
+                                  Math.round(promedio)
+
+                              )
+
+                            : 'No hay precios aun'}
 
                     </h3>
+
                 </div>
-            </td>
-            <td className="btnKits">
-                {
-                    loading ?
-                    <div className="basic">
-                        <span>Cargando...</span>
-                    </div> 
-                    :
-                    remove ? 
-                        <div className="basic">
-                            <button className="edit" onClick={() => setRemove(null)}>
-                                <span>No</span>
-                            </button>
-                            <button id={MP.id} className="rem" onClick={() => handleDeleteProducto()}>
-                                <span>Si</span>
-                            </button>
-                        </div>
-                    :
-                    <div className="basic">
-                        <button className="edit" onClick={() => handleCloneProducto()}>
-                            <MdOutlineContentCopy className="icon" />
-                        </button>
-                        <button id={MP.id} className="rem" onClick={() => {
-                            setRemove(true)
-                        }}>
-                            <MdDeleteOutline className="icon" />
-                        </button>
-                    </div>
-                }
 
             </td>
-            {/* <td>
-                <button onClick={() => {
-                    params.set('w', 'updateProvider');
-                    setParams(params);
-                }}>
-                    <span>Editar</span>
-                </button>
-            </td> */}
+
+            {menu}
+
         </tr>
-    )
+
+    );
+
 }
+

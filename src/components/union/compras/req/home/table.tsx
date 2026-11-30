@@ -30,16 +30,16 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useSearchParams } from 'react-router-dom'
+import { HighlightSearchText } from '../../utils/searchMateriaPrima.jsx'
 
 interface TableReqProps {
-    searchText: string;
-    activeFilter: string;
     requisiciones: any[];
+    searchTokens: string[];
     modoSeleccionMultiple: boolean;
     setModoSeleccionMultiple: (value: boolean) => void;
 }
 
-export default function TableReq({ searchText, activeFilter, requisiciones: initialRequisiciones, modoSeleccionMultiple, setModoSeleccionMultiple }: TableReqProps) {
+export default function TableReq({ requisiciones: initialRequisiciones, searchTokens, modoSeleccionMultiple, setModoSeleccionMultiple }: TableReqProps) {
     const [openMenuId, setOpenMenuId] = useState(null);
     const [activeId, setActiveId] = useState(null);
     const [ultimaSeleccionada, setUltimaSeleccionada] = useState<number | null>(null);
@@ -125,48 +125,7 @@ export default function TableReq({ searchText, activeFilter, requisiciones: init
         setActiveId(null);
     };
 
-    // Función para filtrar por estado
-    const filterByEstado = (req) => {
-        switch (activeFilter) {
-            case 'sin-comprar':
-                return req.estado === 'Pendiente' || req.estado === 'pendiente';
-            case 'parcialmente':
-                return req.estado === 'En proceso' || req.estado === 'comprando';
-            case 'finalizadas':
-                return req.estado === 'comprado' || req.estado === 'Aprobada' || 
-                       req.estado === 'completada' || req.estado === 'aprobada';
-            case 'todas':
-            default:
-                return true;
-        }
-    };
-
-    // Función para buscar por código, nombre del proyecto o nombre del cliente
-    const searchFilter = (req) => {
-        if (!searchText || !searchText.trim()) return true;
-    
-        const searchLower = searchText.toLowerCase().trim();
-
-        // 1. Convertimos la operación matemática a String para poder buscar
-        // Validar que req.codigo sea numérico antes de calcular
-        const codigoNum = Number(req.codigo);
-        const codigoCalculado = !isNaN(codigoNum) ? String(codigoNum + 21719) : '';
-        
-        // 2. Verificamos coincidencias
-        const codigoVisibleMatch = codigoCalculado ? codigoCalculado.includes(searchLower) : false;
-        const codigoInternoMatch = !isNaN(codigoNum) && String(codigoNum).includes(searchLower);
-        const requisicionIdMatch = String(req.id).includes(searchLower)
-            || (req.numero != null && String(req.numero).includes(searchLower));
-        const proyectoMatch = req.proyecto?.toLowerCase().includes(searchLower);
-        const clienteMatch = req.cliente?.toLowerCase().includes(searchLower);
-        
-        return codigoVisibleMatch || codigoInternoMatch || requisicionIdMatch || proyectoMatch || clienteMatch;
-    };
-
-    // Aplicar filtros
-    const requisicionesFiltradas = requisiciones.filter(req => {
-        return filterByEstado(req) && searchFilter(req);
-    });
+    const requisicionesFiltradas = requisiciones;
     const activeItem = requisicionesFiltradas.find((item) => item.id === activeId);
 
     // Función para abrir modal de editar fecha
@@ -209,6 +168,7 @@ export default function TableReq({ searchText, activeFilter, requisiciones: init
                                         key={req.id} 
                                         req={req} 
                                         index={index}
+                                        searchTokens={searchTokens}
                                         openMenuId={openMenuId} 
                                         toggleMenu={toggleMenu}
                                         isSelected={requisicionesSeleccionadasVisual.includes(req.id)}
@@ -292,7 +252,7 @@ export default function TableReq({ searchText, activeFilter, requisiciones: init
     )
 }
 
-function SortableRow({ req, index, openMenuId, toggleMenu, isSelected, ultimaSeleccionada, setUltimaSeleccionada, todasRequisiciones, modoSeleccionMultiple, setModoSeleccionMultiple, requisicionesSeleccionadasVisual, setRequisicionesSeleccionadasVisual, onEditarFecha }) {
+function SortableRow({ req, index, searchTokens, openMenuId, toggleMenu, isSelected, ultimaSeleccionada, setUltimaSeleccionada, todasRequisiciones, modoSeleccionMultiple, setModoSeleccionMultiple, requisicionesSeleccionadasVisual, setRequisicionesSeleccionadasVisual, onEditarFecha }) {
     const dispatch = useDispatch();
     const [params, setParams] = useSearchParams();
     // Función para abrir la requisición
@@ -625,20 +585,31 @@ function SortableRow({ req, index, openMenuId, toggleMenu, isSelected, ultimaSel
             </td>
                             <td className='short'>
                                 <div className="number">
-                                    <h3>{req.numero}</h3>
+                                    <h3>
+                                        <HighlightSearchText text={String(req.numero)} tokens={searchTokens} />
+                                    </h3>
                                 </div>
                             </td>
                             <td className='largeThat'>
                                 <div className="largeThatContent">
                                     <div className="divideTop">
-                                        <button>
+                                        <button type="button">
                                             <span>{req.estado}</span>
                                         </button>
-                                        <strong>{Number(Number(req.codigo) + Number(21719))}</strong>
+                                        <strong>
+                                            <HighlightSearchText
+                                                text={String(Number(Number(req.codigo) + Number(21719)))}
+                                                tokens={searchTokens}
+                                            />
+                                        </strong>
                                     </div>
                                     <div className="containerData">
-                                        <h3>{req.proyecto}</h3>
-                                        <span>{req.cliente}</span>
+                                        <h3>
+                                            <HighlightSearchText text={req.proyecto} tokens={searchTokens} />
+                                        </h3>
+                                        <span>
+                                            <HighlightSearchText text={req.cliente} tokens={searchTokens} />
+                                        </span>
                                     </div>
                                 </div>
                             </td>

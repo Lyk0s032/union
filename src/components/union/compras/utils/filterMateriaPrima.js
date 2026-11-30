@@ -1,0 +1,17 @@
+export {
+    filterMateriaPrimaList,
+    tokenizeSearchQuery,
+    stripActiveLineMentionQuery,
+    stripAbandonedLineMentions,
+    formatSentenceCase,
+    normalizeSearchText,
+    normalizeComparable,
+    materiaMatchesSearch,
+    materiaMatchesSearchExact,
+    materiaMatchesSearchFuzzy,
+    materiaMatchesLineTags,
+    resolveMateriaLineaName,
+    getMateriaDisplayNames,
+    HighlightSearchText,
+    SIN_LINEA_LINE_TAG_ID,
+} from './searchMateriaPrima.jsx';

@@ -10,9 +10,10 @@ export default function General(props){
             <div className="containerPestana">
                 <div className="general"> 
                     <div className="topRight">
-                        <button onClick={() => {
-                            params.set('u', 'now');
-                            setParams(params);
+                        <button type="button" onClick={() => {
+                            const next = new URLSearchParams(params);
+                            next.set('u', 'now');
+                            setParams(next);
                         }}>
                             <span>Actualizar</span>
                         </button>

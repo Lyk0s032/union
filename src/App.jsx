@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom'
-import './css/index.css'
+import './less/index.less'
 import * as actions from './components/store/action/action';
 import { useDispatch, useSelector } from 'react-redux'
 import Login from './components/home/login';
@@ -14,7 +14,14 @@ function App() {
   const usuario = useSelector(store => store.usuario);
   const { user, loadingUser } = usuario;
 
-  const log = JSON.parse(window.localStorage.getItem("loggedPeople"));
+  const log = (() => {
+    try {
+      const raw = window.localStorage.getItem('loggedPeople');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
   useEffect(() => {
       if(log && !user){    
           dispatch(actions.AxiosAuthUser(log, true));

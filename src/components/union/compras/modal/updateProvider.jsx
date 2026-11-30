@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import * as actions from '../../../store/action/action';
 import { useDispatch, useSelector } from "react-redux";
@@ -7,26 +7,50 @@ import axios from "axios";
 export default function ModalUpdateProvider(){
 
     const prov = useSelector(store => store.provider);
-    const { provider } = prov;
+    const { provider, loadingProvider } = prov;
 
     const [params, setParams] = useSearchParams();
     const dispatch = useDispatch();
     const [form, setForm] = useState({
-        proveedorId: provider.id,
-        nit:provider.nit.split('-')[0],
-        code: provider.nit.includes('-') ? provider.nit.split('-')[1] : null,
-        nombre: provider.nombre,
-        siglas: provider.siglas,
-        email:provider.email,
-        direccion:provider.direccion,
-        ciudad: provider.ciudad,
-        departamento:provider.departamento,
-        pais:provider.pais,
-        fijo:provider.fijo,
-        phone:provider.phone,
-        type: 'MP'
-
+        proveedorId: provider?.id,
+        nit: provider?.nit ? String(provider.nit).split('-')[0] : '',
+        code: provider?.nit && String(provider.nit).includes('-')
+            ? String(provider.nit).split('-')[1]
+            : null,
+        nombre: provider?.nombre,
+        siglas: provider?.siglas,
+        email: provider?.email,
+        direccion: provider?.direccion,
+        ciudad: provider?.ciudad,
+        departamento: provider?.departamento,
+        pais: provider?.pais,
+        fijo: provider?.fijo,
+        phone: provider?.phone,
+        type: provider?.type || 'MP',
     });
+
+    useEffect(() => {
+        if (!provider || provider === 404 || provider === 'notrequest' || !provider.id) {
+            return;
+        }
+        const nitStr = String(provider.nit ?? '');
+        const nitParts = nitStr.split('-');
+        setForm({
+            proveedorId: provider.id,
+            nit: nitParts[0] ?? '',
+            code: nitParts.length > 1 ? nitParts.slice(1).join('-') : null,
+            nombre: provider.nombre,
+            siglas: provider.siglas,
+            email: provider.email,
+            direccion: provider.direccion,
+            ciudad: provider.ciudad,
+            departamento: provider.departamento,
+            pais: provider.pais,
+            fijo: provider.fijo,
+            phone: provider.phone,
+            type: provider.type || 'MP',
+        });
+    }, [provider]);
 
     const createProvider = async() => {
         if(!provider.id){
@@ -66,11 +90,33 @@ export default function ModalUpdateProvider(){
             return sendPeticion;
         }
     }
+    if (!provider || provider === 404 || provider === 'notrequest' || loadingProvider) {
+        return (
+            <div className="modal">
+                <div
+                    className="hiddenModal"
+                    onClick={() => {
+                        const next = new URLSearchParams(params);
+                        next.delete('w');
+                        setParams(next);
+                    }}
+                />
+                <div className="containerModal">
+                    <div className="bodyModal">
+                        <p>Cargando proveedor…</p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return(
         <div className="modal">
             <div className="hiddenModal" onClick={() => {
                 params.delete('u');
-                setParams(params);
+                const next = new URLSearchParams(params);
+                next.delete('w');
+                setParams(next);
             }}></div>
             <div className="containerModal">
                 <div className="top">
