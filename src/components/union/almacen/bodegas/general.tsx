@@ -138,11 +138,12 @@ export default function GeneralAlmacen() {
 
       // Si no existe, normalizar los datos de búsqueda con estructura esperada
       const materiaIdResolved = item.id || item.materiaId || item.materiumId || item.materiaPrimaId;
+      const ptId = item.productoId || (selectedBodega === 'PT' ? item.id : null);
       const normalized: any = {
-        id: materiaIdResolved || item.productoId,
-        itemId: materiaIdResolved || item.productoId,
-        materiumId: materiaIdResolved || null,
-        productoId: null,
+        id: ptId || materiaIdResolved,
+        itemId: ptId || materiaIdResolved,
+        materiumId: selectedBodega === 'PT' ? null : materiaIdResolved || null,
+        productoId: selectedBodega === 'PT' ? ptId : null,
         nombre: item.nombre || item.name || item.description || item.item || '',
         cantidad: cantidadDesdeApi !== null ? cantidadDesdeApi : 0,
         medida: item.medida || null,
@@ -689,7 +690,7 @@ export default function GeneralAlmacen() {
       {showItemModal && selectedItemForModal && (
         <ItemModal
           item={selectedItemForModal}
-          bodegaId={selectedBodega === 'MP' ? 1 : selectedBodega === 'CO' ? 3 : 4}
+          bodegaId={selectedBodega === 'MP' ? 1 : selectedBodega === 'CO' ? 3 : 2}
           onClose={handleCloseItemModal}
           onOperacionExitosa={recargarTablaSilencioso}
         />

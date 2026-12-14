@@ -479,7 +479,7 @@ export default function RightDataOrden() {
         try {
             const res = await axios.get(`/api/requisicion/get/update/cotizacion/${ordenCompras.id}`);
             (dispatch as any)(actions.axiosToGetOrdenComprasAdmin(false, ordenCompras.id));
-            (dispatch as any)(actions.HandleAlerta('Cotización aprobada', 'positive'));
+            (dispatch as any)(actions.HandleAlerta('Orden enviada a aprobación de compras', 'positive'));
             return res;
         } catch (err) {
             console.error(err);

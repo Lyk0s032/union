@@ -10,6 +10,7 @@ export default function GeneralEntradas() {
     const [searchQuery, setSearchQuery] = useState('');
     const [proyectosSeleccionados, setProyectosSeleccionados] = useState([]);
     const [mostrarFiltroProyectos, setMostrarFiltroProyectos] = useState(false);
+    const [ocultarCompletadas, setOcultarCompletadas] = useState(false);
     const dispatch = useDispatch();
     
     // Obtener datos del reducer
@@ -112,9 +113,13 @@ export default function GeneralEntradas() {
                 });
             });
         }
+
+        if (ocultarCompletadas) {
+            filtradas = filtradas.filter((orden) => orden.estadoPago !== 'entregado');
+        }
         
         return filtradas;
-    }, [ordenes, searchQuery, proyectosSeleccionados]);
+    }, [ordenes, searchQuery, proyectosSeleccionados, ocultarCompletadas]);
     
     // Manejar selección de proyectos
     const toggleProyecto = (proyectoId) => {
@@ -294,6 +299,24 @@ export default function GeneralEntradas() {
                                 )}
                             </div>
                             
+                            <label
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 6,
+                                    fontSize: 13,
+                                    cursor: 'pointer',
+                                    userSelect: 'none',
+                                }}
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={ocultarCompletadas}
+                                    onChange={(e) => setOcultarCompletadas(e.target.checked)}
+                                />
+                                Ocultar recibidas completas
+                            </label>
+
                             <button className="download">
                                 <span>Descargar lista</span>
                             </button>

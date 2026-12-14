@@ -103,7 +103,17 @@ export default function DataCotizacion({ orden }){
                                 <div className="lade Right">
                                     <div className="price">
                                         <span>Estado</span>
-                                        <h1>{orden.estadoPago == 'comprado' ? 'Pendiente' : orden.estadoPago == 'entregado' ? 'Entregado' : null}</h1>
+                                        <h1>
+                                            {orden.estadoPago === 'entregado'
+                                                ? 'Recibida completa'
+                                                : orden.estadoPago === 'comprado'
+                                                ? 'Pendiente de ingreso'
+                                                : orden.estadoPago === 'compras'
+                                                ? 'En aprobación'
+                                                : !orden.estadoPago
+                                                ? 'Sin aprobar'
+                                                : String(orden.estadoPago)}
+                                        </h1>
                                         <span>{orden?.comprasCotizacionItems?.length} Proyectos</span>
                                     </div>
                                 </div>

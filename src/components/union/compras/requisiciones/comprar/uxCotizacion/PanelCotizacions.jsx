@@ -88,7 +88,7 @@ export default function UxCotizadorPanel({ ref }) {
     setLoadingBoton(true);
     try {
       const res = await axios.get(`/api/requisicion/get/update/cotizacion/${data.id}`);
-      dispatch(actions.HandleAlerta("Cotización aprobada", "positive"));
+      dispatch(actions.HandleAlerta("Orden enviada a aprobación de compras", "positive"));
       await searchCoti(data.id, false);
       return res;
     } catch (err) {

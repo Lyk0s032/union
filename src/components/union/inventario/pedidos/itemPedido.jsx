@@ -33,6 +33,11 @@ export default function ItemPedido({ orden }){
                         <h3>
                            {orden.name}
                         </h3>
+                        <span style={{ fontSize: 11, color: orden.estadoPago === 'entregado' ? '#2ecc71' : '#e67e22' }}>
+                            {orden.estadoPago === 'entregado'
+                                ? 'Recibida completa'
+                                : 'Pendiente de ingreso'}
+                        </span>
                     </div>
                     <div className="extensionColor">
                         <span style={{fontSize:12}}>{aprobadaCompra}</span>

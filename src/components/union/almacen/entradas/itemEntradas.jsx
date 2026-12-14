@@ -27,11 +27,28 @@ export default function ItemEntradas({ orden }) {
         setParams({ orden: orden.id });
     };
     
+    const estadoAlmacen =
+        orden.estadoPago === 'entregado'
+            ? 'Recibida completa'
+            : orden.estadoPago === 'comprado'
+            ? 'Pendiente de ingreso'
+            : orden.estadoPago || 'Sin aprobar';
+
     return (
         <tr onClick={handleClick} style={{ cursor: 'pointer' }}>
             <td>{orden.id || 'N/A'}</td>
             <td>
                 <span>{orden.nombre || orden.name || 'Sin nombre'}</span>
+                <br />
+                <span
+                    style={{
+                        fontSize: 11,
+                        color: orden.estadoPago === 'entregado' ? '#2ecc71' : '#e67e22',
+                        fontWeight: 600,
+                    }}
+                >
+                    {estadoAlmacen}
+                </span>
             </td>
             <td>
                 <span>

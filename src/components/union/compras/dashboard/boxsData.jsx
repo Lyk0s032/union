@@ -5,7 +5,7 @@ export default function BoxDatas({ compras, resumen }){
 
     const preOrdenes = compras.filter((f) => !f.estadoPago);
     const ordenes = compras.filter((f) => f.estadoPago == 'compras');
-    const comprado = compras.filter((f) => f.estadoPago == 'comprado');
+    const comprado = compras.filter((f) => f.estadoPago == 'comprado' || f.estadoPago == 'entregado');
 
     const valores = compras.filter((f) => f.daysFinish);
 

@@ -147,8 +147,18 @@ export default function OrdenModal() {
                                 }</span>                           
                             </div>
                             <div className="leftDataInformation">
-                                <span>Estado</span>
-                                <h1>{ordenCompras?.estado || 'Pendiente'}</h1>
+                                <span>Estado almacén</span>
+                                <h1>
+                                    {ordenCompras?.estadoPago === 'entregado'
+                                        ? 'Recibida completa'
+                                        : ordenCompras?.estadoPago === 'comprado'
+                                        ? 'Pendiente de ingreso'
+                                        : ordenCompras?.estadoPago === 'compras'
+                                        ? 'En aprobación'
+                                        : !ordenCompras?.estadoPago
+                                        ? 'Sin enviar a aprobación'
+                                        : String(ordenCompras.estadoPago)}
+                                </h1>
                                 <span>{ordenCompras?.proyectos || ordenCompras?.totalProyectos || 0} proyectos</span>
                             </div>
                         </div>

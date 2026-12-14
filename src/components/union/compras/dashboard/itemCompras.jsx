@@ -50,7 +50,11 @@ const precio = item.comprasCotizacionItems && item.comprasCotizacionItems.length
                                     : item.estadoPago == 'compras' ? 
                                         'En compras'
                                     : item.estadoPago == 'remove' ?
-                                        'Eliminado' 
+                                        'Eliminado'
+                                    : item.estadoPago == 'entregado' ?
+                                        'Recibida en almacén'
+                                    : item.estadoPago == 'comprado' ?
+                                        'Aprobada'
                                     : item.dayCompras ?
                                         'Aprobada'
                                     :null
