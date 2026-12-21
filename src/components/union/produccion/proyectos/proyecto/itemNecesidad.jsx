@@ -29,7 +29,9 @@ export default function ItemProjectNecesidad({ item, isSelected = false, onToggl
         }
     };
 
-    const porcentaje = Number(Number(item.cantidadEntregada).toFixed(0) / Number(item.cantidadComprometida).toFixed(0)) * 100;
+    const comprometida = Number(item.cantidadComprometida || 0);
+    const entregada = Number(item.cantidadEntregada || 0);
+    const porcentaje = comprometida > 0 ? (entregada / comprometida) * 100 : 0;
     console.log('ITEMS PARA OBTENER EL PROYECTO ID, ', item);
 
     const handleAbrirModalArea = (areaData) => {

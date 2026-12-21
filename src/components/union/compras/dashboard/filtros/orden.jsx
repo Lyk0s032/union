@@ -1,5 +1,6 @@
 import axios from 'axios';
 import React, { useState } from 'react';
+import { getOrdenCompraDisplayName } from '../../utils/ordenCompraDisplayUtils';
 import { useSearchParams } from 'react-router-dom';
 
 export default function OrdenFiltro(){
@@ -51,7 +52,7 @@ export default function OrdenFiltro(){
                                                     <h3>{r.id}</h3>
                                                 </div>
                                                 <div className="data">
-                                                    <h3>{r.name}</h3>
+                                                    <h3>{getOrdenCompraDisplayName(r)}</h3>
                                                     <strong>{r.estadoPago}</strong><br />
                                                     <span>{r.createdAt.split('T')[0]}</span>
                                                 </div>

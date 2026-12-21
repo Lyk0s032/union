@@ -4,6 +4,7 @@ import axios from 'axios';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { getComprasItemDisplayName } from '../../../utils/comprasCotizacionItemUtils';
+import { getOrdenCompraDisplayName } from '../../../utils/ordenCompraDisplayUtils';
 
 interface ItemOrdenCompraProps {
     orden: any;
@@ -289,7 +290,7 @@ export default function ItemOrdenCompra({ orden }: ItemOrdenCompraProps) {
                         <span>{fecha}</span>
                     </div>
                     <div className="nameData">
-                        <h3>{orden.name}</h3>
+                        <h3>{getOrdenCompraDisplayName(orden)}</h3>
                     </div>
                 </div>
             </td>

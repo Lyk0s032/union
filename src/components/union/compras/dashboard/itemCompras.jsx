@@ -6,6 +6,7 @@ import dayjs from "dayjs";
 import localizedFormat from "dayjs/plugin/localizedFormat";
 import "dayjs/locale/es"; // para español
 import axios from 'axios';
+import { getOrdenCompraDisplayName } from '../utils/ordenCompraDisplayUtils';
 
 dayjs.extend(localizedFormat);
 dayjs.locale("es");
@@ -41,7 +42,7 @@ const precio = item.comprasCotizacionItems && item.comprasCotizacionItems.length
                                 <span>|</span>
                                 <strong>{item.proveedor?.nombre}</strong>
                             </div>
-                            <h3>{item.name}</h3>
+                            <h3>{getOrdenCompraDisplayName(item)}</h3>
 
                             <strong style={{fontSize:12}}>
                                 {

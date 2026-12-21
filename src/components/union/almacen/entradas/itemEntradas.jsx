@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { getOrdenCompraDisplayName } from '../../compras/utils/ordenCompraDisplayUtils';
 
 export default function ItemEntradas({ orden }) {
     const [params, setParams] = useSearchParams();
@@ -38,7 +39,7 @@ export default function ItemEntradas({ orden }) {
         <tr onClick={handleClick} style={{ cursor: 'pointer' }}>
             <td>{orden.id || 'N/A'}</td>
             <td>
-                <span>{orden.nombre || orden.name || 'Sin nombre'}</span>
+                <span>{getOrdenCompraDisplayName(orden)}</span>
                 <br />
                 <span
                     style={{

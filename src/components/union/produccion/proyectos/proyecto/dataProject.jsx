@@ -54,7 +54,7 @@ export default function DataProject({ project }){
         0
     );  
 
-    const avance = entregada > 0 ? Number(Number(entregada / compromiso) * 100).toFixed(0) : 0
+    const avance = compromiso > 0 ? Number((entregada / compromiso) * 100).toFixed(0) : 0
 
     const [valor, setValor] = useState(0);
     const [itemsSeleccionados, setItemsSeleccionados] = useState([]);

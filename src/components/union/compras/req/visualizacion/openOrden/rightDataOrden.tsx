@@ -9,6 +9,7 @@ import {
     getComprasItemDisplayName,
     isServicioLibreItem,
 } from '../../../utils/comprasCotizacionItemUtils';
+import { getOrdenCompraDisplayName } from '../../../utils/ordenCompraDisplayUtils';
 import PedidosOrdenCompraList from '../../../utils/PedidosOrdenCompraList';
 
 // Componente PDF para la orden de compra (definido antes de su uso)
@@ -387,7 +388,7 @@ export default function RightDataOrden() {
             return { titulo: 'Orden de compra', estado: '—', nit: '', proveedor: '' };
         }
         const prov = ordenCompras.proveedor || ordenCompras.provider || {};
-        const titulo = `OC ${ordenCompras.id} ${String(ordenCompras.name || '').toUpperCase()}`.trim();
+        const titulo = `OC ${getOrdenCompraDisplayName(ordenCompras, { uppercase: true })}`.trim();
         const estado = ordenCompras.estado || ordenCompras.state || ordenCompras.estadoPago || '—';
         const nit = prov.nit ? `NIT ${prov.nit}` : '';
         const proveedor = prov.nombre || prov.name || '';

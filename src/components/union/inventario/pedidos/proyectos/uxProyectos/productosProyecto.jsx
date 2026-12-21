@@ -20,7 +20,7 @@ export default function ProductosProyecto({ proyecto }){
         0
     );  
  
-    const avance = Number(Number(entregada / compromiso) * 100).toFixed(0)
+    const avance = compromiso > 0 ? Number((entregada / compromiso) * 100).toFixed(0) : 0
     return (
         <div className="generalComprar">
             <div className="containerGeneral"> 

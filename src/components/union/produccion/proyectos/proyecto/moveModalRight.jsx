@@ -150,7 +150,9 @@ export default function MoveModalRigth(){
 }
 
 function PorcentajeActual({ item }){
-    const progreso = Number(Number(item.cantidadEntregada) / Number(item.cantidadComprometida) * 100).toFixed(0)
+    const comprometida = Number(item.cantidadComprometida || 0);
+    const entregada = Number(item.cantidadEntregada || 0);
+    const progreso = comprometida > 0 ? Number((entregada / comprometida) * 100).toFixed(0) : 0;
     return (
         <h1>{progreso} %</h1>
     )

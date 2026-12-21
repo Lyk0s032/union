@@ -5,6 +5,7 @@ import * as actions from '../../../../../store/action/action';
 import { MdDeleteOutline, MdOutlineContentCopy, MdOutlineFlag, MdOutlineRemoveRedEye, MdOutlineScreenShare } from "react-icons/md";
 import axios from "axios";
 import { BsPencil, BsThreeDots } from "react-icons/bs";
+import { getOrdenCompraDisplayName } from '../../../../compras/utils/ordenCompraDisplayUtils';
 
 export default function ItemOrdenDeCompras({ item, openMenuId, toggleMenu  }){
 
@@ -80,7 +81,7 @@ export default function ItemOrdenDeCompras({ item, openMenuId, toggleMenu  }){
                     <span>{item.createdAt.split('T')[0] }</span>
                 </div>
                 <div className="nameData">
-                    <h3>{item.name}</h3>
+                    <h3>{getOrdenCompraDisplayName(item)}</h3>
                 </div>
             </div>
         </td>

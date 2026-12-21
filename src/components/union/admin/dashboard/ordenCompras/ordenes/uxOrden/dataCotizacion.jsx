@@ -8,6 +8,7 @@ import localizedFormat from "dayjs/plugin/localizedFormat";
 import "dayjs/locale/es"; // para español
 import axios from 'axios';
 import { useDispatch } from 'react-redux';
+import { getOrdenCompraDisplayName } from '../../../../../compras/utils/ordenCompraDisplayUtils';
 
 dayjs.extend(localizedFormat);
 dayjs.locale("es");
@@ -101,7 +102,7 @@ export default function DataCotizacion({ orden }){
                                 <div className="lade">
                                     <div className="itemBig">
                                         <span>Cotización número: {orden.id}</span><br /><br />
-                                        <h3>{orden.name}</h3>
+                                        <h3>{getOrdenCompraDisplayName(orden)}</h3>
                                         <br />
                                         <span>Proveedor</span>
                                         <h4>{orden.proveedor?.nombre}</h4>

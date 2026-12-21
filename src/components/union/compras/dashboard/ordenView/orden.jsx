@@ -13,6 +13,7 @@ import axios from 'axios';
 import PdfDocument from './documentPdf';
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import { getComprasItemDisplayName } from '../../utils/comprasCotizacionItemUtils';
+import { getOrdenCompraDisplayName } from '../../utils/ordenCompraDisplayUtils';
 import PedidosOrdenCompraList from '../../utils/PedidosOrdenCompraList';
 
 dayjs.extend(localizedFormat);
@@ -173,7 +174,7 @@ export default function Orden(){
                             <div className="containerScroll">
                                 <div className="titletThat">
                                     <span className='code'>Código: {ordenCompras.id}</span><br />
-                                    <span>{ordenCompras.name}</span><br />
+                                    <span>{getOrdenCompraDisplayName(ordenCompras)}</span><br />
                                 </div><br />
                                 <div className="containerBarraContenido">
                                     <span>Estado</span>

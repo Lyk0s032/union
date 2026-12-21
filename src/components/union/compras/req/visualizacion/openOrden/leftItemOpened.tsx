@@ -194,18 +194,16 @@ export default function LeftItemOpened() {
 
     const movimientoTotalProducto = useMemo(() => {
         if (!data?.itemRequisicions?.length) return 0;
-    
-        const it = data.itemRequisicions[0];
-    
-        const totalNecesario = Number(it.cantidad || 0);
-        const totalComprado =
-            Number(it.cantidadEntrega || it.entregado || it.comprado || 0);
-    
-        let faltante = totalNecesario - totalComprado;
-    
-        if (faltante < 0) faltante = 0;
-    
-        return faltante;
+
+        return data.itemRequisicions.reduce((sum: number, it: any) => {
+            const totalNecesario = Number(it.cantidad || 0);
+            const totalComprado = Number(
+                it.cantidadEntrega || it.entregado || it.comprado || 0
+            );
+            let faltante = Math.max(0, totalNecesario - totalComprado);
+            if (faltante < 0.09) faltante = 0;
+            return sum + faltante;
+        }, 0);
     }, [data]);
 
     const movimiento = {
