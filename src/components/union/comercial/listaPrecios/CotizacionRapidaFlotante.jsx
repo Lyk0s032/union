@@ -214,7 +214,10 @@ export default function CotizacionRapidaFlotante() {
                       <tr key={row.lineId}>
                         <td>{row.codigo}</td>
                         <td>
-                          <div>{row.nombre}</div>
+                          <div>
+                            {row.nombre}
+                            {row.medida ? ` | ${row.medida}` : ""}
+                          </div>
                           {row.detalle ? (
                             <div className="cotizacionRapidaDesc2">
                               {row.detalle}

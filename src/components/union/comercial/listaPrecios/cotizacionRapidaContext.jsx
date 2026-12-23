@@ -107,9 +107,13 @@ export function CotizacionRapidaProvider({ children }) {
       unitPrice,
       cantidad,
       isSimulacion,
+      unidad,
+      medida,
     }) => {
       const n = Math.max(1, Number(cantidad) || 1);
       const price = Number(unitPrice) || 0;
+      const medidaKey =
+        unidad === "mt2" && medida ? String(medida) : "";
       setDraft((prev) => {
         // Las simulaciones nunca se fusionan: cada una es una línea independiente
         if (!isSimulacion) {
@@ -118,7 +122,10 @@ export function CotizacionRapidaProvider({ children }) {
               i.tipo === tipo &&
               i.refId === refId &&
               i.priceType === priceType &&
-              !i.isSimulacion
+              !i.isSimulacion &&
+              (medidaKey
+                ? String(i.medida || "") === medidaKey
+                : !i.medida)
           );
           if (idx >= 0) {
             const next = [...prev.items];
@@ -151,6 +158,9 @@ export function CotizacionRapidaProvider({ children }) {
               cantidad: n,
               subtotal: Math.round(n * price),
               isSimulacion: isSimulacion ?? false,
+              ...(unidad === "mt2" && medida
+                ? { unidad: "mt2", medida: String(medida) }
+                : {}),
             },
           ],
         };

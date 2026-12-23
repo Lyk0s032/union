@@ -15,7 +15,11 @@ function descripcionLineaPdf(row) {
     if (ext) return `${name} - ${ext}`.toUpperCase();
     return name.toUpperCase();
   }
-  return String(row.nombre || "").trim().toUpperCase();
+  const name = String(row.nombre || "").trim().toUpperCase();
+  if (row.medida && String(row.medida).trim()) {
+    return `${name} | ${String(row.medida).trim().toUpperCase()}`;
+  }
+  return name;
 }
 
 /**

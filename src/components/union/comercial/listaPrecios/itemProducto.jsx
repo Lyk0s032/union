@@ -19,6 +19,8 @@ export default function ItemProductoLista({ terminado }){
             detalle: terminado.description || "",
             precioFinal,
             precioDistribuidor,
+            unidad: terminado.unidad,
+            medidaReferencia: terminado.medida,
         });
     };
 
@@ -49,7 +51,12 @@ export default function ItemProductoLista({ terminado }){
                             <span style={{marginLeft:10}}></span>
                         </div>
                         <div className="nameData">
-                            <h3>{terminado.item}</h3>
+                            <h3>
+                                {terminado.item}
+                                {terminado.unidad === "mt2" ? (
+                                    <strong>{` (MT2)`}</strong>
+                                ) : null}
+                            </h3>
                             
                             <span style={{fontSize:11}}>{terminado.description}</span>
                             <br /><br />

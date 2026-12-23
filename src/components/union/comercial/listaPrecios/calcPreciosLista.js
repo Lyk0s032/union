@@ -34,3 +34,33 @@ export function preciosKit(kit) {
     final > 0 ? valorDistribuidor / final : valorDistribuidor;
   return { precioDistribuidor: valorDistribuidor, precioFinal };
 }
+
+/** Misma normalización que modal/itemProducto.jsx al capturar medida. */
+export function normalizarMedida(str) {
+  if (str == null) return "";
+  return String(str).replace(/\s+/g, "").replace(/,/g, ".").toUpperCase();
+}
+
+/** Área A×B (m²) o null si el formato no es válido. */
+export function areaDesdeMedida(str) {
+  const s = normalizarMedida(str);
+  const parts = s.split("X");
+  if (parts.length !== 2) return null;
+  const a = Number(parts[0]);
+  const b = Number(parts[1]);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return null;
+  return Number((a * b).toFixed(4));
+}
+
+/**
+ * Escala el precio de catálogo (referencia en medidaReferencia) a medidaCliente.
+ * Misma lógica que generatePrice en modal/itemProducto.jsx.
+ */
+export function precioLineaMt2(precioReferencia, medidaReferencia, medidaCliente) {
+  const areaRef = areaDesdeMedida(medidaReferencia);
+  const areaCli = areaDesdeMedida(medidaCliente);
+  const base = Number(precioReferencia);
+  if (!areaRef || !areaCli || !Number.isFinite(base) || base <= 0) return null;
+  const valorMt2 = base / areaRef;
+  return Number((areaCli * valorMt2).toFixed(0));
+}

@@ -13,9 +13,11 @@ import {
     MdChat,
     MdArrowBack,
     MdAdd,
-    MdList
+    MdList,
+    MdDeleteOutline,
 } from "react-icons/md";
 import ChatDrawer from "./ChatDrawer";
+import ConfirmDeleteRequerimientoModal from "./ConfirmDeleteRequerimientoModal";
 import NewChildReq from "../new/newChildReq";
 import axios from "axios";
 import {
@@ -37,7 +39,7 @@ const estadoIcon = (estadoClass) => {
     return <MdAccessTime />;
 };
 
-export default function SolicitudDetail({ solicitudId, onClose, onOpenChild, onBack, isChild = false }) {
+export default function SolicitudDetail({ solicitudId, onClose, onOpenChild, onBack, isChild = false, onDeleted }) {
     const dispatch = useDispatch();
     const noti = useSelector(store => store.noti);
     const usuario = useSelector(store => store.usuario);
@@ -46,6 +48,8 @@ export default function SolicitudDetail({ solicitudId, onClose, onOpenChild, onB
     
     const [chatOpen, setChatOpen] = useState(false);
     const [showAddChild, setShowAddChild] = useState(false);
+    const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
     useEffect(() => {
         if (solicitudId) {
@@ -86,6 +90,33 @@ export default function SolicitudDetail({ solicitudId, onClose, onOpenChild, onB
 
     const formatDate = (dateString) => {
         return dayjs(dateString).format('DD [de] MMMM [de] YYYY, HH:mm');
+    };
+
+    const currentUserId = user?.user?.id;
+    const ownerId = requerimiento?.userId ?? requerimiento?.user?.id;
+    const isOwner =
+        currentUserId != null &&
+        ownerId != null &&
+        Number(currentUserId) === Number(ownerId);
+
+    const handleConfirmDelete = async () => {
+        if (!requerimiento?.id || !currentUserId) return;
+        setDeleting(true);
+        try {
+            await axios.delete(
+                `/api/kit/requerimiento/delete/${requerimiento.id}/${currentUserId}`
+            );
+            dispatch(actions.HandleAlerta('Requerimiento eliminado', 'positive'));
+            setDeleteModalOpen(false);
+            dispatch(actions.axiosToGetRequerimientos(false, 'comercial'));
+            onDeleted?.({ deletedId: requerimiento.id, isChild });
+        } catch (err) {
+            const msg =
+                err.response?.data?.msg || 'No hemos logrado eliminar este requerimiento';
+            dispatch(actions.HandleAlerta(msg, 'mistake'));
+        } finally {
+            setDeleting(false);
+        }
     };
 
     const handleSendMessage = async (data) => {
@@ -272,22 +303,35 @@ export default function SolicitudDetail({ solicitudId, onClose, onOpenChild, onB
                     </div>
                 )}
 
-                {requerimiento.state !== 'cancel' && (
+                {(requerimiento.state !== 'cancel' || isOwner) && (
                     <div className="detail-section actions-section">
                         <div className="section-title">
                             <h3>Acciones</h3>
                         </div>
-                        <div className="section-content actions-grid">
-                            <button 
-                                className="action-button primary"
-                                onClick={() => setChatOpen(true)}
-                            >
-                                <MdChat />
-                                <span>Abrir Chat</span>
-                                {requerimiento.adjuntRequireds?.length > 0 && (
-                                    <span className="badge">{requerimiento.adjuntRequireds.length}</span>
-                                )}
-                            </button>
+                        <div className="section-content actions-grid actions-grid-stacked">
+                            {requerimiento.state !== 'cancel' && (
+                                <button
+                                    type="button"
+                                    className="action-button primary"
+                                    onClick={() => setChatOpen(true)}
+                                >
+                                    <MdChat />
+                                    <span>Abrir Chat</span>
+                                    {requerimiento.adjuntRequireds?.length > 0 && (
+                                        <span className="badge">{requerimiento.adjuntRequireds.length}</span>
+                                    )}
+                                </button>
+                            )}
+                            {isOwner && (
+                                <button
+                                    type="button"
+                                    className="action-button danger"
+                                    onClick={() => setDeleteModalOpen(true)}
+                                >
+                                    <MdDeleteOutline />
+                                    <span>Eliminar requerimiento</span>
+                                </button>
+                            )}
                         </div>
                     </div>
                 )}
@@ -348,6 +392,16 @@ export default function SolicitudDetail({ solicitudId, onClose, onOpenChild, onB
                 onClose={() => setChatOpen(false)}
                 requerimiento={requerimiento}
                 onSendMessage={handleSendMessage}
+            />
+
+            <ConfirmDeleteRequerimientoModal
+                isOpen={deleteModalOpen}
+                onClose={() => !deleting && setDeleteModalOpen(false)}
+                onConfirm={handleConfirmDelete}
+                nombre={requerimiento.nombre}
+                loading={deleting}
+                isContenedor={!!isContenedor}
+                hijosCount={hijos.length}
             />
         </div>
     );

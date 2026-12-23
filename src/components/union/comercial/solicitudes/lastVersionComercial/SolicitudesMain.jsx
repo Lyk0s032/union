@@ -151,6 +151,14 @@ export default function SolicitudesMain() {
         }
     };
 
+    const handleRequerimientoDeleted = ({ isChild }) => {
+        if (isChild) {
+            handleBackFromChild();
+        } else {
+            handleCloseDetail();
+        }
+    };
+
     const handleNewRequest = () => {
         setAddReq(true);
         setSelectedSolicitud(null);
@@ -287,12 +295,14 @@ export default function SolicitudesMain() {
                         onClose={handleCloseDetail}
                         onBack={handleBackFromChild}
                         isChild
+                        onDeleted={handleRequerimientoDeleted}
                     />
                 ) : selectedSolicitud && (
                     <SolicitudDetail
                         solicitudId={selectedSolicitud.id}
                         onClose={handleCloseDetail}
                         onOpenChild={handleOpenChild}
+                        onDeleted={handleRequerimientoDeleted}
                     />
                 )}
 
