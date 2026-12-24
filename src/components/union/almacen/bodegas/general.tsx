@@ -4,8 +4,42 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import * as actions from '../../../store/action/action';
+import { MdOutlineArrowBackIos, MdOutlineArrowForwardIos } from 'react-icons/md';
 import ItemModal from './item/itemModal';
 import NuevoConsumibleModal from './NuevoConsumibleModal';
+
+type BodegaTab = 'MP' | 'PT' | 'CO' | 'MP_PROC' | 'PT_PROC';
+
+function isPtTab(tab: BodegaTab): boolean {
+  return tab === 'PT' || tab === 'PT_PROC';
+}
+
+function isProcesoTab(tab: BodegaTab): boolean {
+  return tab === 'MP_PROC' || tab === 'PT_PROC';
+}
+
+function ubicacionIdFromTab(tab: BodegaTab): number {
+  const map: Record<BodegaTab, number> = {
+    MP: 1,
+    PT: 2,
+    CO: 3,
+    MP_PROC: 4,
+    PT_PROC: 5,
+  };
+  return map[tab];
+}
+
+function stockModalKind(tab: BodegaTab): 'MP' | 'PT' {
+  return isPtTab(tab) ? 'PT' : 'MP';
+}
+
+function rowTipoLabel(tipo: string | undefined, tab: BodegaTab): string {
+  if (tipo === 'MP' && tab === 'CO') return 'Consumible';
+  if (tipo === 'MP' && tab === 'MP_PROC') return 'Materia Prima en proceso';
+  if (tipo === 'MP') return 'Materia Prima';
+  if (tab === 'PT_PROC') return 'Producto Terminado en proceso';
+  return 'Producto Terminado';
+}
 
 type ProductItem = {
   id: number;
@@ -76,7 +110,8 @@ export default function GeneralAlmacen() {
       return String(fecha);
     }
   }
-  const [selectedBodega, setSelectedBodega] = useState<'MP' | 'PT' | 'CO'>('MP');
+  const [selectedBodega, setSelectedBodega] = useState<BodegaTab>('MP');
+  const isProcesoView = isProcesoTab(selectedBodega);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const pageSize = 50; // when API is connected it will return 50 per page
@@ -92,7 +127,7 @@ export default function GeneralAlmacen() {
   const [searchTimeout, setSearchTimeout] = useState<ReturnType<typeof setTimeout> | null>(null);
 
   // track initial load per bodega to show skeleton only first time
-  const [firstLoadDone, setFirstLoadDone] = useState<{ MP?: boolean; PT?: boolean; CO?: boolean }>({});
+  const [firstLoadDone, setFirstLoadDone] = useState<Partial<Record<BodegaTab, boolean>>>({});
   const [initialLoading, setInitialLoading] = useState(true);
 
   // local deleted ids (optimistic client-side removal)
@@ -121,7 +156,7 @@ export default function GeneralAlmacen() {
         const existingId = existing.itemId || existing.id;
         const sameId = existingId === itemId;
         
-        if (selectedBodega === 'PT' && item.medida) {
+        if (isPtTab(selectedBodega) && item.medida) {
           // Para productos terminados, también comparar medida
           return sameId && existing.medida === item.medida;
         }
@@ -138,18 +173,18 @@ export default function GeneralAlmacen() {
 
       // Si no existe, normalizar los datos de búsqueda con estructura esperada
       const materiaIdResolved = item.id || item.materiaId || item.materiumId || item.materiaPrimaId;
-      const ptId = item.productoId || (selectedBodega === 'PT' ? item.id : null);
+      const ptId = item.productoId || (isPtTab(selectedBodega) ? item.id : null);
       const normalized: any = {
         id: ptId || materiaIdResolved,
         itemId: ptId || materiaIdResolved,
-        materiumId: selectedBodega === 'PT' ? null : materiaIdResolved || null,
-        productoId: selectedBodega === 'PT' ? ptId : null,
+        materiumId: isPtTab(selectedBodega) ? null : materiaIdResolved || null,
+        productoId: isPtTab(selectedBodega) ? ptId : null,
         nombre: item.nombre || item.name || item.description || item.item || '',
         cantidad: cantidadDesdeApi !== null ? cantidadDesdeApi : 0,
         medida: item.medida || null,
         unidad: item.unidad || null,
         estado: item.estado || 'Activo',
-        tipo: selectedBodega === 'PT' ? 'PR' : 'MP',
+        tipo: isPtTab(selectedBodega) ? 'PR' : 'MP',
         updatedAt: item.updatedAt || null,
         isMt2: item.unidad === 'mt2' || item.unidad === 'mt²',
         maker: item.maker || '',
@@ -172,13 +207,15 @@ export default function GeneralAlmacen() {
 
     setIsSearching(true);
     try {
-      const endpoint = selectedBodega === 'PT'
+      const endpoint = isPtTab(selectedBodega)
         ? '/api/materia/producto/searching'
         : '/api/materia/searchByQuery';
 
       const searchParams: Record<string, string | number> = { q: searchQuery.trim() };
       if (selectedBodega === 'MP') {
         searchParams.ubicacionId = 1;
+      } else if (selectedBodega === 'MP_PROC') {
+        searchParams.ubicacionId = 4;
       } else if (selectedBodega === 'CO') {
         searchParams.ubicacionId = 3;
       }
@@ -270,7 +307,7 @@ export default function GeneralAlmacen() {
 
   function openMenuFor(item: any) {
     const base = String(item?.itemId ?? item?.id ?? '');
-    const medidaPart = (selectedBodega === 'PT' && item?.medida) ? `::${String(item.medida)}` : '';
+    const medidaPart = (isPtTab(selectedBodega) && item?.medida) ? `::${String(item.medida)}` : '';
     const key = `${base}${medidaPart}`;
     setOpenMenuId(prev => (prev === key ? null : key));
   }
@@ -302,7 +339,7 @@ export default function GeneralAlmacen() {
       console.log('[GENERAL] handleOpenItem:', { item });
     } catch (e) {}
     // Mismo criterio que ItemModal.loadItemData: materiumId / productoId para /api/stock/item
-    setSelectedItemForModal(itemPayloadForStockModal(item, selectedBodega === 'CO' ? 'MP' : selectedBodega));
+    setSelectedItemForModal(itemPayloadForStockModal(item, stockModalKind(selectedBodega)));
     setShowItemModal(true);
     setOpenMenuId(null);
   }
@@ -314,8 +351,8 @@ export default function GeneralAlmacen() {
 
   // Función para recargar silenciosamente la tabla después de operaciones
   const recargarTablaSilencioso = () => {
-    const ubicacionId = selectedBodega === 'MP' ? 1 : selectedBodega === 'CO' ? 3 : 2;
-    const tipo = selectedBodega === 'PT' ? 'PR' : 'MP';
+    const ubicacionId = ubicacionIdFromTab(selectedBodega);
+    const tipo = isPtTab(selectedBodega) ? 'PR' : 'MP';
     const fn: any = actions.axiosToGetStockBodega;
     (dispatch as any)(fn(false, ubicacionId, page, pageSize, tipo));
     console.log('[GENERAL] Recargando tabla silenciosamente después de operación');
@@ -330,7 +367,7 @@ export default function GeneralAlmacen() {
     const rows = filtered.map((item: any) => ({
       Código: item?.itemId ?? item?.id ?? '',
       Item: item?.nombre ?? item?.name ?? '',
-      Tipo: item?.tipo === 'MP' && selectedBodega === 'CO' ? 'Consumible' : item?.tipo === 'MP' ? 'Materia Prima' : 'Producto Terminado',
+      Tipo: rowTipoLabel(item?.tipo, selectedBodega),
       Medida: item?.isMt2 && item?.medida ? `${item.medida} mt2` : (item?.medida ?? ''),
       Cantidad: item?.cantidad ?? 0,
       'Última actualización': item?.updatedAt
@@ -341,10 +378,28 @@ export default function GeneralAlmacen() {
 
     const worksheet = XLSX.utils.json_to_sheet(rows);
     const workbook = XLSX.utils.book_new();
-    const sheetName = selectedBodega === 'MP' ? 'Materia Prima' : selectedBodega === 'CO' ? 'Consumibles' : 'Producto Terminado';
+    const sheetName =
+      selectedBodega === 'MP'
+        ? 'Materia Prima'
+        : selectedBodega === 'MP_PROC'
+          ? 'MP en proceso'
+          : selectedBodega === 'CO'
+            ? 'Consumibles'
+            : selectedBodega === 'PT_PROC'
+              ? 'PT en proceso'
+              : 'Producto Terminado';
     XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
 
-    const bodegaLabel = selectedBodega === 'MP' ? 'MP' : selectedBodega === 'CO' ? 'CO' : 'PT';
+    const bodegaLabel =
+      selectedBodega === 'MP_PROC'
+        ? 'MP_PROC'
+        : selectedBodega === 'PT_PROC'
+          ? 'PT_PROC'
+          : selectedBodega === 'MP'
+            ? 'MP'
+            : selectedBodega === 'CO'
+              ? 'CO'
+              : 'PT';
     const fecha = new Date().toISOString().slice(0, 10);
     XLSX.writeFile(workbook, `plantilla_bodega_${bodegaLabel}_${fecha}.xlsx`);
   }
@@ -388,16 +443,28 @@ export default function GeneralAlmacen() {
     setDeleteTarget(null);
   }
 
-  function handleSelectBodega(b: 'MP' | 'PT' | 'CO') {
+  function handleSelectBodega(b: BodegaTab) {
     setSelectedBodega(b);
+    setPage(1);
+    setQuery('');
+  }
+
+  function goToBodegasEnProceso() {
+    setSelectedBodega((prev) => (isPtTab(prev) ? 'PT_PROC' : 'MP_PROC'));
+    setPage(1);
+    setQuery('');
+  }
+
+  function goToBodegasPrincipales() {
+    setSelectedBodega((prev) => (prev === 'PT_PROC' ? 'PT' : 'MP'));
     setPage(1);
     setQuery('');
   }
 
   // fetch from backend via action -> reducer
   useEffect(() => {
-    const ubicacionId = selectedBodega === 'MP' ? 1 : selectedBodega === 'CO' ? 3 : 2;
-    const tipo = selectedBodega === 'PT' ? 'PR' : 'MP';
+    const ubicacionId = ubicacionIdFromTab(selectedBodega);
+    const tipo = isPtTab(selectedBodega) ? 'PR' : 'MP';
     const fn: any = actions.axiosToGetStockBodega;
     // Limpiar datos de la bodega anterior antes de cargar la nueva
     (dispatch as any)(actions.getProductosBodega(null));
@@ -413,14 +480,18 @@ export default function GeneralAlmacen() {
         const res1 = await axios.get('/api/stock/bodega/1', { params: { page: 1, limit: 1, tipo: 'MP' }});
         const res2 = await axios.get('/api/stock/bodega/2', { params: { page: 1, limit: 1, tipo: 'PR' }});
         const res3 = await axios.get('/api/stock/bodega/3', { params: { page: 1, limit: 1, tipo: 'MP' }});
+        const res4 = await axios.get('/api/stock/bodega/4', { params: { page: 1, limit: 1, tipo: 'MP' }});
+        const res5 = await axios.get('/api/stock/bodega/5', { params: { page: 1, limit: 1, tipo: 'PR' }});
         if (cancelled) return;
         const c1 = res1.data?.total ?? 0;
         const c2 = res2.data?.total ?? 0;
         const c3 = res3.data?.total ?? 0;
-        setCountsByBodega({ 1: c1, 2: c2, 3: c3 });
+        const c4 = res4.data?.total ?? 0;
+        const c5 = res5.data?.total ?? 0;
+        setCountsByBodega({ 1: c1, 2: c2, 3: c3, 4: c4, 5: c5 });
       } catch (err) {
         console.error('Error fetching bodega counts:', err);
-        if (!cancelled) setCountsByBodega({ 1: 0, 2: 0, 3: 0 });
+        if (!cancelled) setCountsByBodega({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 });
       }
     }
     fetchCounts();
@@ -439,49 +510,120 @@ export default function GeneralAlmacen() {
       `}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }} className="section-gap">
         <h2 style={{ margin: 0 }}>Productos</h2>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            onClick={() => handleSelectBodega('MP')}
-            aria-pressed={selectedBodega === 'MP'}
-            style={{
-              padding: '8px 12px',
-              background: selectedBodega === 'MP' ? '#2f8bfd' : 'transparent',
-              color: selectedBodega === 'MP' ? '#fff' : '#2f8bfd',
-              border: '1px solid #2f8bfd',
-              borderRadius: 6,
-              cursor: 'pointer'
-            }}
-          >
-            Bodega Materia Prima ({countsByBodega[1] ?? 0})
-          </button>
-          <button
-            onClick={() => handleSelectBodega('PT')}
-            aria-pressed={selectedBodega === 'PT'}
-            style={{
-              padding: '8px 12px',
-              background: selectedBodega === 'PT' ? '#2f8bfd' : 'transparent',
-              color: selectedBodega === 'PT' ? '#fff' : '#2f8bfd',
-              border: '1px solid #2f8bfd',
-              borderRadius: 6,
-              cursor: 'pointer'
-            }}
-          >
-            Bodega Producto Terminado ({countsByBodega[2] ?? 0})
-          </button>
-          <button
-            onClick={() => handleSelectBodega('CO')}
-            aria-pressed={selectedBodega === 'CO'}
-            style={{
-              padding: '8px 12px',
-              background: selectedBodega === 'CO' ? '#7c3aed' : 'transparent',
-              color: selectedBodega === 'CO' ? '#fff' : '#7c3aed',
-              border: '1px solid #7c3aed',
-              borderRadius: 6,
-              cursor: 'pointer'
-            }}
-          >
-            Bodega Consumibles ({countsByBodega[3] ?? 0})
-          </button>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          {isProcesoView ? (
+            <>
+              <button
+                type="button"
+                onClick={goToBodegasPrincipales}
+                aria-label="Volver a bodegas principales"
+                title="Bodegas principales"
+                style={{
+                  padding: '8px 10px',
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: '#5c6b7a',
+                  display: 'flex',
+                  alignItems: 'center',
+                  borderRadius: 6,
+                }}
+              >
+                <MdOutlineArrowBackIos size={16} />
+              </button>
+              <button
+                onClick={() => handleSelectBodega('MP_PROC')}
+                aria-pressed={selectedBodega === 'MP_PROC'}
+                style={{
+                  padding: '8px 12px',
+                  background: selectedBodega === 'MP_PROC' ? '#2f8bfd' : 'transparent',
+                  color: selectedBodega === 'MP_PROC' ? '#fff' : '#2f8bfd',
+                  border: '1px solid #2f8bfd',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                }}
+              >
+                Bodega Materia Prima en proceso ({countsByBodega[4] ?? 0})
+              </button>
+              <button
+                onClick={() => handleSelectBodega('PT_PROC')}
+                aria-pressed={selectedBodega === 'PT_PROC'}
+                style={{
+                  padding: '8px 12px',
+                  background: selectedBodega === 'PT_PROC' ? '#2f8bfd' : 'transparent',
+                  color: selectedBodega === 'PT_PROC' ? '#fff' : '#2f8bfd',
+                  border: '1px solid #2f8bfd',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                }}
+              >
+                Bodega Producto Terminado en proceso ({countsByBodega[5] ?? 0})
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => handleSelectBodega('MP')}
+                aria-pressed={selectedBodega === 'MP'}
+                style={{
+                  padding: '8px 12px',
+                  background: selectedBodega === 'MP' ? '#2f8bfd' : 'transparent',
+                  color: selectedBodega === 'MP' ? '#fff' : '#2f8bfd',
+                  border: '1px solid #2f8bfd',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                }}
+              >
+                Bodega Materia Prima ({countsByBodega[1] ?? 0})
+              </button>
+              <button
+                onClick={() => handleSelectBodega('PT')}
+                aria-pressed={selectedBodega === 'PT'}
+                style={{
+                  padding: '8px 12px',
+                  background: selectedBodega === 'PT' ? '#2f8bfd' : 'transparent',
+                  color: selectedBodega === 'PT' ? '#fff' : '#2f8bfd',
+                  border: '1px solid #2f8bfd',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                }}
+              >
+                Bodega Producto Terminado ({countsByBodega[2] ?? 0})
+              </button>
+              <button
+                onClick={() => handleSelectBodega('CO')}
+                aria-pressed={selectedBodega === 'CO'}
+                style={{
+                  padding: '8px 12px',
+                  background: selectedBodega === 'CO' ? '#7c3aed' : 'transparent',
+                  color: selectedBodega === 'CO' ? '#fff' : '#7c3aed',
+                  border: '1px solid #7c3aed',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                }}
+              >
+                Bodega Consumibles ({countsByBodega[3] ?? 0})
+              </button>
+              <button
+                type="button"
+                onClick={goToBodegasEnProceso}
+                aria-label="Ver bodegas en proceso"
+                title="Bodegas en proceso"
+                style={{
+                  padding: '8px 10px',
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: '#5c6b7a',
+                  display: 'flex',
+                  alignItems: 'center',
+                  borderRadius: 6,
+                }}
+              >
+                <MdOutlineArrowForwardIos size={16} />
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -565,13 +707,13 @@ export default function GeneralAlmacen() {
           </thead>
           <tbody>
             {paged.map(p => {
-              const rowMenuKey = `${String(p?.itemId ?? p?.id ?? '')}${(selectedBodega === 'PT' && p?.medida) ? `::${String(p.medida)}` : ''}`;
+              const rowMenuKey = `${String(p?.itemId ?? p?.id ?? '')}${(isPtTab(selectedBodega) && p?.medida) ? `::${String(p.medida)}` : ''}`;
               return (
               <tr key={p.id} className="product-row" style={{ borderTop: '1px solid #f1f3f6' }}>
                 <td style={{ padding: 12, fontSize: 12 }} onClick={() => handleOpenItem(p)}>{p?.itemId}</td>
                 <td style={{ padding: 12, fontSize: 11, color: '#666'}} onClick={() => handleOpenItem(p)}>
                     {p.nombre} <span style={{ fontSize: 12, color: '#666' }} onClick={() => handleOpenItem(p)}>{p.isMt2 ? `| ${p.medida} mt2` : ''}</span> <br />
-                    <span style={{ fontSize: 12, color: '#666' }} onClick={() => handleOpenItem(p)}>{p?.tipo == 'MP' && selectedBodega === 'CO' ? 'Consumible' : p?.tipo == 'MP' ? 'Materia Prima' : 'Producto Terminado'}</span>
+                    <span style={{ fontSize: 12, color: '#666' }} onClick={() => handleOpenItem(p)}>{rowTipoLabel(p?.tipo, selectedBodega)}</span>
                 </td>
                 <td style={{ padding: 12, fontSize: 12 }} onClick={() => handleOpenItem(p)}>{p.cantidad}</td>
                  <td style={{ padding: 12, fontSize: 12, color: '#666' }} onClick={() => handleOpenItem(p)}>{formatearFechaEspañol(p?.updatedAt)}</td>
@@ -690,7 +832,7 @@ export default function GeneralAlmacen() {
       {showItemModal && selectedItemForModal && (
         <ItemModal
           item={selectedItemForModal}
-          bodegaId={selectedBodega === 'MP' ? 1 : selectedBodega === 'CO' ? 3 : 2}
+          bodegaId={ubicacionIdFromTab(selectedBodega)}
           onClose={handleCloseItemModal}
           onOperacionExitosa={recargarTablaSilencioso}
         />
